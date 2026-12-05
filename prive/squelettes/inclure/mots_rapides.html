@@ -1,0 +1,30 @@
+[(#REM)
+	Mots-clés de l'article en boutons, par groupe. Un clic associe ou retire le mot (action signée redaction_moderne_mot).
+	Groupes : ceux liés aux articles et ouverts au statut de l'auteur (et aux restrictions de Motus), sauf _RM_GROUPES_MASQUES.
+	Au-delà de 24 mots, le groupe montre ses mots posés et un champ de filtre.
+]#SET{lies,#ARRAY}#SET{masques,#VAL|redaction_moderne_groupes_masques}
+<BOUCLE_lies(MOTS){id_article=#ENV{id_article}}>[(#SET{lies,#GET{lies}|push{#ID_MOT}})]</BOUCLE_lies>
+<B_groupes>
+<section class="rm-mots" data-id-article="#ENV{id_article}" aria-labelledby="rm-mots-titre">
+	<div class="rm-mots__tete">
+		<h3 id="rm-mots-titre">Mots-clés</h3>
+		<span class="rm-mots__statut" role="status" aria-live="polite"></span>
+		<button type="button" class="rm-mots__classique" aria-expanded="false">Gestion avancée</button>
+	</div>
+<BOUCLE_groupes(GROUPES_MOTS){tables_liees==#VAL{article}|table_objet}{id_groupe !IN #GET{masques}}{par id_groupe}>
+	#SET{peut,#AUTORISER{afficherselecteurmots,groupemots,#ID_GROUPE,'',#ARRAY{objet,article,id_objet,#ENV{id_article},comite,#COMITE,minirezo,#MINIREZO}}}
+	<B_mots>
+	<div class="rm-groupe[ (#TOTAL_BOUCLE|>{24}|oui)rm-groupe--grand]" data-unseul="#UNSEUL" role="group" aria-labelledby="rm-g#ID_GROUPE">
+		<span class="rm-groupe__titre" id="rm-g#ID_GROUPE">#TITRE[(#UNSEUL|=={oui}|oui)<small> (un seul)</small>]</span>
+		<div class="rm-groupe__mots">
+		[(#TOTAL_BOUCLE|>{24}|oui)<input type="search" class="rm-filtre" placeholder="Chercher parmi les #TOTAL_BOUCLE mots" aria-label="Chercher un mot du groupe #TITRE">]
+		<BOUCLE_mots(MOTS){id_groupe}{par num titre, titre}{si #GET{peut}}>#SET{actif,#ID_MOT|in_any{#GET{lies}}}
+			<button type="button" class="rm-mot[ (#GET{actif}|oui)is-active]" aria-pressed="[(#GET{actif}|?{true,false})]"
+				data-id-mot="#ID_MOT" data-url="[(#URL_ACTION_AUTEUR{redaction_moderne_mot,[(#ENV{id_article}|concat{'-',#ID_MOT})]}|attribut_html)]">[(#TITRE|supprimer_numero|textebrut)]</button>
+		</BOUCLE_mots>
+		</div>
+	</div>
+	</B_mots>
+</BOUCLE_groupes>
+</section>
+</B_groupes>

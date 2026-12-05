@@ -1,0 +1,335 @@
+/* Rédaction moderne — espace privé, pages exec=article_edit et exec=article seulement (chargé par header_prive).
+   S'appuie sur la grille et les variables de SPIP 4 (--spip-color-theme…, --spip-layout-*) : pas de framework.
+   Ne masque jamais la colonne de gauche de l'édition : elle porte les documents et leur bouton « Insérer ». */
+
+:root {
+	--rm-encre: #14181f;
+	--rm-doux: #5b6472;
+	--rm-trait: #dfe3e8;
+	--rm-fond: #f6f7f9;
+	--rm-carte: #fff;
+	--rm-accent: var(--spip-color-theme, #1f6b45);
+	--rm-accent-clair: var(--spip-color-theme-lightest, #eaf4ee);
+	--rm-rayon: 8px;
+	--rm-lecture: Georgia, "Iowan Old Style", "Times New Roman", serif;
+}
+
+/* ---------- 1. Page d'édition : une colonne d'écriture large ---------- */
+
+/* Grands écrans : documents à gauche, formulaire au centre, la colonne de droite (aide) passe sous les documents */
+@media (min-width: 1200px) {
+	.article_edit #conteneur:not([class*="layout-"]) {
+		grid-template-columns: var(--spip-layout-column-width) minmax(0, 1fr);
+		grid-template-areas:
+			"navigation contenu"
+			"extra      contenu";
+	}
+}
+
+.article_edit .formulaire_editer_article {
+	max-width: 920px;
+	margin-inline: auto;
+	background: var(--rm-carte);
+	border: 1px solid var(--rm-trait);
+	border-radius: var(--rm-rayon);
+	padding: 24px clamp(16px, 3vw, 36px) 0;
+}
+
+.article_edit .formulaire_editer_article .editer-groupe > .editer {
+	border: 0;
+	background: transparent;
+}
+
+/* Titre, chapô et texte : libellé au-dessus du champ (SPIP le place à gauche), pour écrire sur toute la largeur */
+.article_edit .formulaire_editer_article :is(.editer_titre, .editer_chapo, .editer_texte) {
+	padding-inline-start: 0;
+}
+.article_edit .formulaire_editer_article :is(.editer_titre, .editer_chapo, .editer_texte) > label {
+	float: none;
+	display: block;
+	width: auto;
+	margin: 0 0 6px;
+	text-align: start;
+}
+.article_edit .formulaire_editer_article :is(.editer_titre, .editer_chapo, .editer_texte) > :is(input, textarea, .rm-etat, .rm-editeur, .markItUp, .erreur_message) {
+	margin-inline-start: 0;
+	width: 100%;
+}
+
+/* Titre : grand, comme dans le journal */
+.article_edit .formulaire_editer_article .editer_titre input.text {
+	font: 700 clamp(22px, 2.4vw, 28px)/1.25 var(--rm-lecture);
+	color: var(--rm-encre);
+	padding: 8px 4px;
+	border: 0;
+	border-bottom: 2px solid var(--rm-trait);
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+}
+.article_edit .formulaire_editer_article .editer_titre input.text:focus {
+	border-bottom-color: var(--rm-accent);
+	outline: none;
+}
+
+/* Chapô : le résumé journalistique, mis en valeur */
+.article_edit .formulaire_editer_article .editer_chapo textarea {
+	font: 500 17px/1.55 var(--rm-lecture);
+	color: var(--rm-encre);
+	background: var(--rm-fond);
+	border: 1px solid var(--rm-trait);
+	border-inline-start: 3px solid var(--rm-accent);
+	border-radius: 6px;
+	padding: 12px 16px;
+	min-height: 90px;
+}
+
+/* Boutons d'enregistrement toujours visibles en bas de l'écran */
+.article_edit .formulaire_editer_article .boutons {
+	position: sticky;
+	bottom: 0;
+	z-index: 30;
+	margin: 24px calc(-1 * clamp(16px, 3vw, 36px)) 0;
+	padding: 12px clamp(16px, 3vw, 36px);
+	background: color-mix(in srgb, var(--rm-carte) 94%, transparent);
+	backdrop-filter: blur(6px);
+	border-top: 1px solid var(--rm-trait);
+	border-radius: 0 0 var(--rm-rayon) var(--rm-rayon);
+}
+
+/* ---------- 2. Éditeur ---------- */
+
+/* Porte-plume et champ natif cachés quand l'éditeur moderne est ouvert (le champ reste dans le formulaire) */
+.editer_texte.rm-actif .markItUp,
+.editer_texte.rm-actif > textarea#text_area {
+	display: none !important;
+}
+
+.rm-etat {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 14px;
+	align-items: baseline;
+	justify-content: space-between;
+	margin: 2px 0 6px;
+	font-size: 13px;
+	color: var(--rm-doux);
+}
+.rm-etat__message:empty { display: none; }
+.rm-etat__message.is-erreur { color: #b3261e; }
+.rm-etat__actions { margin-inline-start: auto; display: flex; gap: 12px; }
+.rm-lien {
+	appearance: none;
+	background: none;
+	border: 0;
+	padding: 4px 0;
+	min-height: 32px;
+	color: var(--rm-accent);
+	text-decoration: underline;
+	cursor: pointer;
+	font: inherit;
+}
+
+.rm-editeur {
+	border: 1px solid #c9cfd6;
+	border-radius: var(--rm-rayon);
+	background: var(--rm-carte);
+}
+.rm-editeur:focus-within {
+	border-color: var(--rm-accent);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--rm-accent) 18%, transparent);
+}
+
+.rm-barre {
+	position: sticky;
+	top: 0;
+	z-index: 20;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 2px;
+	padding: 6px 8px;
+	background: var(--rm-fond);
+	border-bottom: 1px solid var(--rm-trait);
+	border-radius: var(--rm-rayon) var(--rm-rayon) 0 0;
+}
+.rm-bouton {
+	appearance: none;
+	min-height: 34px;
+	padding: 4px 10px;
+	border: 1px solid transparent;
+	border-radius: 5px;
+	background: transparent;
+	color: #2c3440;
+	font: 500 13px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+	cursor: pointer;
+}
+.rm-bouton:hover:not(:disabled) { background: #e7eaee; }
+.rm-bouton:focus-visible { outline: 2px solid var(--rm-accent); outline-offset: 1px; }
+.rm-bouton[aria-pressed="true"] { background: var(--rm-encre); color: #fff; }
+.rm-bouton:disabled { opacity: .4; cursor: default; }
+.rm-b-gras { font-weight: 800; }
+.rm-b-ital { font-style: italic; font-family: var(--rm-lecture); font-size: 15px; }
+.rm-barre__sep { width: 1px; height: 18px; margin: 0 4px; background: #c9cfd6; }
+
+/* Zone d'écriture : la typographie de lecture du site */
+.rm-texte {
+	min-height: 440px;
+	padding: 20px clamp(16px, 3vw, 32px) 32px;
+	font: 17px/1.65 var(--rm-lecture);
+	color: var(--rm-encre);
+	outline: none;
+	overflow-wrap: break-word;
+}
+.rm-texte p { margin: 0 0 .9em; }
+.rm-texte h2 { font: 700 1.35em/1.25 var(--rm-lecture); margin: 1.4em 0 .4em; }
+.rm-texte h3 { font: 700 1.12em/1.3 var(--rm-lecture); margin: 1.2em 0 .3em; }
+.rm-texte ul, .rm-texte ol { padding-inline-start: 1.6em; margin: 0 0 .9em; }
+.rm-texte li > p { margin: .2em 0; }
+.rm-texte blockquote {
+	margin: 1.2em 0;
+	padding: 4px 0 4px 18px;
+	border-inline-start: 3px solid var(--rm-accent);
+	color: #3a4350;
+	font-style: italic;
+}
+.rm-texte a { color: var(--rm-accent); text-decoration: underline; }
+.rm-texte strong { font-weight: 700; }
+.rm-texte p.is-editor-empty:first-child::before {
+	content: attr(data-placeholder);
+	float: left;
+	height: 0;
+	color: #8a93a0;
+	pointer-events: none;
+}
+
+/* Documents SPIP (<img12|center>) dans le texte */
+.rm-media {
+	position: relative;
+	clear: both;
+	margin: 1.2em auto;
+	padding: 8px;
+	max-width: 100%;
+	border: 1px solid var(--rm-trait);
+	border-radius: var(--rm-rayon);
+	background: var(--rm-fond);
+	text-align: center;
+}
+.rm-media--left { float: left; clear: left; max-width: 45%; margin: .3em 1.4em .8em 0; }
+.rm-media--right { float: right; clear: right; max-width: 45%; margin: .3em 0 .8em 1.4em; }
+.rm-media.ProseMirror-selectednode { border-color: var(--rm-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--rm-accent) 20%, transparent); }
+.rm-media img { display: block; max-width: 100%; max-height: 360px; height: auto; margin: 0 auto; border-radius: 4px; }
+.rm-media__vide { display: block; padding: 28px 8px; color: var(--rm-doux); font: 13px system-ui, sans-serif; }
+.rm-media figcaption { margin-top: 6px; font: 12px/1.4 system-ui, sans-serif; color: var(--rm-doux); overflow-wrap: anywhere; }
+.rm-media__outils {
+	position: absolute;
+	top: 12px;
+	right: 12px;
+	display: flex;
+	gap: 2px;
+	padding: 3px;
+	border-radius: 6px;
+	background: rgba(20, 24, 31, .88);
+	opacity: 0;
+	transition: opacity .15s;
+}
+.rm-media:hover .rm-media__outils,
+.rm-media:focus-within .rm-media__outils,
+.rm-media.ProseMirror-selectednode .rm-media__outils { opacity: 1; }
+.rm-media__outils button {
+	min-height: 28px;
+	padding: 2px 8px;
+	border: 0;
+	border-radius: 4px;
+	background: transparent;
+	color: #eef1f4;
+	font: 500 12px system-ui, sans-serif;
+	cursor: pointer;
+}
+.rm-media__outils button[aria-pressed="true"],
+.rm-media__outils button:hover { background: var(--rm-accent); color: #fff; }
+.rm-media__outils .rm-media__retirer:hover { background: #b3261e; }
+.rm-texte::after { content: ""; display: block; clear: both; }
+
+/* ---------- 3. Mots-clés en boutons ---------- */
+
+.rm-mots {
+	margin: 18px auto;
+	max-width: 920px;
+	padding: 16px 20px;
+	background: var(--rm-carte);
+	border: 1px solid var(--rm-trait);
+	border-radius: var(--rm-rayon);
+}
+.rm-mots__tete {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 6px 14px;
+	padding-bottom: 10px;
+	margin-bottom: 12px;
+	border-bottom: 1px solid #eef0f3;
+}
+.rm-mots__tete h3 { margin: 0; font-size: 15px; }
+.rm-mots__statut { font-size: 13px; color: #1f6b45; }
+.rm-mots__statut.is-erreur { color: #b3261e; }
+.rm-mots__classique {
+	margin-inline-start: auto;
+	appearance: none;
+	background: none;
+	border: 0;
+	padding: 4px 0;
+	color: var(--rm-accent);
+	text-decoration: underline;
+	cursor: pointer;
+	font-size: 13px;
+}
+.rm-groupe { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 8px 14px; align-items: start; }
+.rm-groupe + .rm-groupe { margin-top: 12px; padding-top: 12px; border-top: 1px dashed #eef0f3; }
+.rm-groupe__titre { padding-top: 6px; font-size: 13px; font-weight: 700; color: var(--rm-doux); }
+.rm-groupe__titre small { font-weight: 400; }
+.rm-groupe__mots { display: flex; flex-wrap: wrap; gap: 6px; }
+.rm-mot {
+	appearance: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 32px;
+	padding: 4px 12px;
+	border: 1px solid #c9cfd6;
+	border-radius: 999px;
+	background: var(--rm-fond);
+	color: #2c3440;
+	font: 500 13px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;
+	cursor: pointer;
+}
+.rm-mot::before { content: "+"; font-weight: 700; color: var(--rm-doux); }
+.rm-mot:hover { border-color: #8a93a0; }
+.rm-mot:focus-visible { outline: 2px solid var(--rm-accent); outline-offset: 2px; }
+.rm-mot.is-active { background: var(--rm-accent); border-color: var(--rm-accent); color: #fff; }
+.rm-mot.is-active::before { content: "✓"; color: inherit; }
+.rm-mot[aria-busy="true"] { opacity: .6; }
+.rm-filtre {
+	flex: 1 1 100%;
+	max-width: 340px;
+	min-height: 34px;
+	padding: 4px 10px;
+	border: 1px solid #c9cfd6;
+	border-radius: 6px;
+	font-size: 14px;
+}
+/* Grand groupe (Sous-thèmes…) : seulement les mots posés, puis ceux qui répondent au filtre */
+.rm-groupe--grand .rm-mot:not(.is-active) { display: none; }
+.rm-groupe--grand.rm-cherche .rm-mot.rm-trouve { display: inline-flex; }
+
+@media (max-width: 600px) {
+	.rm-groupe { grid-template-columns: minmax(0, 1fr); }
+	.rm-groupe__titre { padding-top: 0; }
+}
+
+/* Le formulaire natif des mots reste disponible (créer un mot…) mais replié */
+body:not(.rm-natif-visible):has(.rm-mots) .formulaire_editer_liens-mots { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+	.rm-media__outils { transition: none; }
+}

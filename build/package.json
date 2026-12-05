@@ -1,0 +1,16 @@
+{
+  "name": "redaction-moderne-tiptap-build",
+  "private": true,
+  "description": "Construit www/plugins/redaction_moderne/js/vendor/tiptap.js (TipTap 2, sans CDN)",
+  "scripts": {
+    "build": "esbuild entree.js --bundle --format=esm --minify --target=es2019 --legal-comments=eof --outfile=../../www/plugins/redaction_moderne/js/vendor/tiptap.js"
+  },
+  "dependencies": {
+    "@tiptap/core": "2.27.3",
+    "@tiptap/extension-link": "2.27.3",
+    "@tiptap/extension-placeholder": "2.27.3",
+    "@tiptap/pm": "2.27.3",
+    "@tiptap/starter-kit": "2.27.3",
+    "esbuild": "0.25.12"
+  }
+}
