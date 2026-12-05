@@ -65,6 +65,22 @@ La colonne « articles de la même rubrique » de SPIP n'est plus affichée : le
 
 À savoir : passer un article en « Proposé » remet sa date à l'heure du changement. C'est le fonctionnement normal de SPIP, pas un effet du plugin.
 
+## La coquille de l'espace privé
+
+Toutes les autres pages de l'espace privé (accueil, listes d'articles, rubriques, documents, mots-clés, auteurs, configuration…) gardent leurs squelettes et leurs formulaires SPIP, mais sont rhabillées. Rien n'est réécrit côté serveur : les formulaires, l'AJAX et les droits restent ceux de SPIP.
+
+- **`css/jetons.css`** : couleurs, polices et composants communs (icônes, toasts) partagés par la coquille, l'atelier et la fiche.
+- **`css/coquille.css`**, en deux étages :
+  - `html.rm-coq`, posé dans le `<head>` donc dès le premier affichage : les variables de couleur de SPIP 4 prennent le vert de la marque, en clair et en sombre. SPIP redéclare ces variables sur `body` (classe `spip-theme-colors`), elles sont donc reprises aussi à cet endroit. Sans JavaScript, seules les couleurs changent.
+  - `body.rm-coquille`, posé par `js/coquille.js` : barre latérale, boîtes, listes, onglets en segments, boutons d'action en pastilles, champs, colonne gauche, mobile.
+- **`js/coquille.js`** :
+  - Lit les menus de SPIP (`#bando_haut`) et en fait une barre latérale. L'entrée « Contenus » regroupe articles, rubriques, documents, mots-clés, auteurs, pages, formulaires et sites. Les autres menus sont des groupes repliables ; leur état est gardé dans le navigateur. La barre se replie en icônes et devient un tiroir sur mobile.
+  - Ajoute une palette de commandes (⌘K, Ctrl+K ou `/`) : aller à une page, créer, changer de thème, ouvrir ou modifier un article par son numéro, rechercher.
+  - Transforme l'accueil en tableau de bord : salutation et tuiles de chiffres reprises de la boîte d'état de SPIP.
+- **Pas de flash de l'ancien affichage** : `html.rm-prepare` masque la page jusqu'à ce que le module ait fini (`demarrer()` dans `js/commun.js`). Un délai de 2,5 s la réaffiche quoi qu'il arrive.
+- **Thème** : clair, sombre ou automatique. Le choix est gardé dans `localStorage` (`nn-theme`), commun avec l'atelier et la fiche.
+- **Les autres plugins** profitent des couleurs. Un écran qui garderait un blanc codé en dur se corrige dans `coquille.css`, section 2.
+
 ## Ce qui est enregistré en base
 
 Des **raccourcis SPIP**, comme avec le Porte-plume. Pas de HTML de mise en forme.

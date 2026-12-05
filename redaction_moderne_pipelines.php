@@ -2,49 +2,67 @@
 /**
  * Rédaction moderne : pipelines de l'espace privé.
  *
- * Rien n'est chargé ailleurs que sur exec=article_edit et exec=article.
+ * Partout dans l'espace privé : jetons de design (couleurs de la marque, mode sombre, polices) et la « coquille »
+ * (barre latérale, palette de commandes, listes et formulaires rhabillés). Sur la fiche et l'édition d'un article :
+ * la fiche moderne et l'atelier d'écriture à la place de la coquille.
  * Le texte reste en raccourcis SPIP en base : pas de pre_propre / post_propre, le rendu public ne change pas.
  */
 if (!defined('_ECRIRE_INC_VERSION')) {
 	return;
 }
 
-/** Pages concernées. */
+/** Pages de l'article (fiche et édition), qui ont leur propre mise en page. */
 function redaction_moderne_page() {
 	$exec = _request('exec');
 	return in_array($exec, ['article_edit', 'article'], true) ? $exec : '';
 }
 
-/**
- * CSS partout sur les deux pages ; sur la page d'édition, l'éditeur (module ES, bundle local sans CDN)
- * et la table des documents connus (vignette et titre) pour afficher les <imgN>/<docN> du texte.
- */
-function redaction_moderne_header_prive($flux) {
-	if (!$exec = redaction_moderne_page()) {
-		return $flux;
-	}
-	$css = timestamp(find_in_path('css/redaction_moderne.css'));
-	$flux .= "\n<link rel='stylesheet' href='" . attribut_html($css) . "' type='text/css' />";
-	$flux .= "\n<script src='" . attribut_html(timestamp(find_in_path('js/mots_rapides.js'))) . "' defer></script>";
+/** Ajoute une feuille de style du plugin. */
+function redaction_moderne_css($chemin) {
+	return "\n<link rel='stylesheet' href='" . attribut_html(timestamp(find_in_path($chemin))) . "' type='text/css' />";
+}
 
+/** Ajoute un module JavaScript du plugin. */
+function redaction_moderne_module($chemin) {
+	return "\n<script type='module' src='" . attribut_html(timestamp(find_in_path($chemin))) . "'></script>";
+}
+
+function redaction_moderne_header_prive($flux) {
+	$exec = (string) _request('exec');
+	$page = redaction_moderne_page();
 	$id_article = (int) _request('id_article');
 	$json = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP;
-	// thème clair / sombre choisi avant l'affichage (même préférence que le site public : nn-theme)
-	// et page masquée le temps que le JavaScript installe la nouvelle mise en page (pas de flash de l'ancienne) ;
-	// filet de sécurité : la page réapparaît d'elle-même au bout de 2,5 s si le JavaScript échoue
-	$flux .= "\n<script>(function(d){d.classList.add('rm-prepare');setTimeout(function(){d.classList.remove('rm-prepare')},2500);"
-		. "try{var t=localStorage.getItem('nn-theme');if(t==='sombre'||t==='clair')d.setAttribute('data-rm-theme',t)}catch(e){}})(document.documentElement)</script>";
-	$flux .= "\n<script>window.rmArticle = " . json_encode(redaction_moderne_article($id_article), $json) . ';</script>';
-	$flux .= "\n<link rel='stylesheet' href='" . attribut_html(timestamp(find_in_path('css/atelier.css'))) . "' type='text/css' />";
 
-	if ($exec === 'article_edit') {
-		$flux .= "\n<script>window.rmDocuments = " . json_encode(redaction_moderne_documents($id_article), $json) . ';</script>';
-		$flux .= "\n<link rel='preload' href='" . attribut_html(find_in_path('fonts/literata-latin.woff2')) . "' as='font' type='font/woff2' crossorigin>";
-		$flux .= "\n<script type='module' src='" . attribut_html(timestamp(find_in_path('js/editeur.js'))) . "'></script>";
-		$flux .= "\n<script type='module' src='" . attribut_html(timestamp(find_in_path('js/atelier.js'))) . "'></script>";
-	} elseif ($id_article > 0) {
-		$flux .= "\n<link rel='stylesheet' href='" . attribut_html(timestamp(find_in_path('css/fiche.css'))) . "' type='text/css' />";
-		$flux .= "\n<script type='module' src='" . attribut_html(timestamp(find_in_path('js/fiche.js'))) . "'></script>";
+	// Dans le <head>, avant tout affichage :
+	// - thème clair / sombre (même préférence que le site public : nn-theme) ;
+	// - html.rm-coq : couleurs de la marque appliquées aux variables de SPIP ;
+	// - html.rm-prepare : page masquée le temps que le JavaScript installe la nouvelle mise en page (pas de flash
+	//   de l'ancienne) ; filet de sécurité, la page réapparaît d'elle-même au bout de 2,5 s si le JavaScript échoue.
+	$flux .= "\n<script>(function(d){d.classList.add('rm-coq','rm-prepare');setTimeout(function(){d.classList.remove('rm-prepare')},2500);"
+		. "try{var t=localStorage.getItem('nn-theme');if(t==='sombre'||t==='clair')d.setAttribute('data-rm-theme',t)}catch(e){}})(document.documentElement)</script>";
+	// les modules importent ./commun.js : la table d'import lui donne le même numéro de version qu'aux autres fichiers
+	$commun = find_in_path('js/commun.js');
+	$flux .= "\n<script type='importmap'>" . json_encode(['imports' => [url_absolue($commun) => url_absolue(timestamp($commun))]], $json) . '</script>';
+	$flux .= redaction_moderne_css('css/jetons.css');
+	$flux .= redaction_moderne_css('css/coquille.css');
+	$flux .= "\n<script src='" . attribut_html(timestamp(find_in_path('js/mots_rapides.js'))) . "' defer></script>";
+
+	if ($page === 'article_edit' || ($page === 'article' && $id_article > 0)) {
+		$flux .= redaction_moderne_css('css/redaction_moderne.css');
+		$flux .= "\n<script>window.rmArticle = " . json_encode(redaction_moderne_article($id_article), $json) . ';</script>';
+		$flux .= redaction_moderne_css('css/atelier.css');
+		if ($page === 'article_edit') {
+			$flux .= "\n<script>window.rmDocuments = " . json_encode(redaction_moderne_documents($id_article), $json) . ';</script>';
+			$flux .= "\n<link rel='preload' href='" . attribut_html(_DIR_PLUGIN_REDACTION_MODERNE . 'fonts/literata-latin.woff2') . "' as='font' type='font/woff2' crossorigin>";
+			$flux .= redaction_moderne_module('js/editeur.js');
+			$flux .= redaction_moderne_module('js/atelier.js');
+		} else {
+			$flux .= redaction_moderne_css('css/fiche.css');
+			$flux .= redaction_moderne_module('js/fiche.js');
+		}
+	} else {
+		$flux .= "\n<script>window.rmExec = " . json_encode($exec, $json) . ';</script>';
+		$flux .= redaction_moderne_module('js/coquille.js');
 	}
 	return $flux;
 }
