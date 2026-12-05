@@ -553,7 +553,11 @@ function extensions() {
 			HTMLAttributes: { rel: null, target: null, class: null },
 			isAllowedUri: (url) => /^(https?:\/\/|mailto:|#|(art|rub|doc|mot|aut|br|site)?\d+$)/i.test(url),
 		}),
-		Placeholder.configure({ placeholder: 'Écrivez l’article, ou collez-le depuis Word ou Google Docs : la mise en forme superflue est retirée.' }),
+		Placeholder.configure({
+			placeholder: ({ editor: ed }) => (ed.isEmpty
+				? 'Écrivez l’article, ou collez-le depuis Word ou Google Docs : la mise en forme superflue est retirée.'
+				: 'Tapez « / » pour un intertitre, une liste, une citation ou une image'),
+		}),
 		SpipMedia,
 	];
 }
@@ -571,9 +575,19 @@ function creer(bloc, html) {
 			attributes: { class: 'rm-texte', 'aria-label': 'Texte de l’article', spellcheck: 'true', lang: champ.getAttribute('lang') || 'fr' },
 			transformPastedHTML: nettoyerCollage,
 			handleDrop: (view, event, slice, deplace) => {
-				if (!deplace && event.dataTransfer?.files?.length) {
-					message('Pour ajouter une image : « Ajouter un document » dans la colonne de gauche, puis « Insérer » sous sa vignette.', true);
+				const ici = view.posAtCoords({ left: event.clientX, top: event.clientY });
+				// vignette glissée depuis le panneau Médias de l'atelier
+				const modele = event.dataTransfer?.getData('application/x-rm-doc');
+				if (modele && RE_MODELE_SEUL.test(modele)) {
+					event.preventDefault();
+					insererDocument(modele, ici ? ici.pos : null);
 					return true;
+				}
+				// fichier venu de l'ordinateur : on laisse la zone de dépôt de SPIP (Bigup) le téléverser,
+				// et l'atelier l'insérera ici dès qu'il apparaîtra dans les documents
+				if (!deplace && event.dataTransfer?.files?.length) {
+					window.rmDepot = { pos: ici ? ici.pos : null, t: Date.now() };
+					return false;
 				}
 				return false;
 			},
@@ -591,6 +605,30 @@ function creer(bloc, html) {
 	return ed;
 }
 
+/** Insère <docN|align> à une position (ou au curseur). */
+function insererDocument(modele, pos) {
+	const m = RE_MODELE_SEUL.exec(String(modele).trim());
+	if (!editeur || !m) return false;
+	const html = figure(m[1], m[2], m[3]);
+	const chaine = editeur.chain().focus();
+	if (typeof pos === 'number') chaine.insertContentAt(Math.min(pos, editeur.state.doc.content.size), html);
+	else chaine.insertContent(html);
+	chaine.run();
+	return true;
+}
+
+/** Remplace tout le texte (restauration d'un brouillon local). */
+function recharger(texte) {
+	champ.value = texte;
+	if (editeur) {
+		editeur.commands.setContent(versHtml(texte), false);
+		modifie = true;
+		synchroniser();
+	} else {
+		champ.dispatchEvent(new Event('input', { bubbles: true }));
+	}
+}
+
 function synchroniser() {
 	if (!editeur) return;
 	champ.value = versSpip(editeur.getJSON());
@@ -604,6 +642,7 @@ function detruire() {
 	editeur = null;
 	document.querySelector('.rm-editeur')?.remove();
 	champ.closest('.editer_texte').classList.remove('rm-actif');
+	document.dispatchEvent(new CustomEvent('rm:ferme'));
 }
 
 /** Ouvre l'éditeur moderne. forcer : l'utilisateur a demandé la conversion d'un texte non pris en charge. */
@@ -635,6 +674,7 @@ function ouvrir(forcer) {
 	if (raison) synchroniser(); // conversion demandée : le champ prend la nouvelle forme
 	editeur.on('update', () => { modifie = true; synchroniser(); });
 	message('');
+	document.dispatchEvent(new CustomEvent('rm:pret', { detail: { editeur } }));
 	actions(bloc, [['Éditeur classique', () => {
 		synchroniser();
 		detruire();
@@ -666,8 +706,7 @@ function init() {
 		window.barre_inserer = function (texte, el) {
 			const m = editeur && RE_MODELE_SEUL.exec(String(texte || '').trim());
 			if (m) {
-				const html = figure(m[1], m[2], m[3]);
-				editeur.chain().focus().insertContent(html).run();
+				insererDocument(m[0]);
 				return false;
 			}
 			return barreInsererNative ? barreInsererNative.apply(this, arguments) : undefined;
@@ -692,4 +731,4 @@ function allerRetour(texte) {
 	ed.destroy();
 	return r;
 }
-window.rmRedaction = { versHtml, versSpip, norme, syntaxeNonGeree, nettoyerCollage, allerRetour, editeur: () => editeur };
+window.rmRedaction = { versHtml, versSpip, norme, syntaxeNonGeree, nettoyerCollage, allerRetour, insererDocument, recharger, editeur: () => editeur };

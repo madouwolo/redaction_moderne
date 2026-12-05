@@ -29,8 +29,15 @@ function redaction_moderne_header_prive($flux) {
 
 	if ($exec === 'article_edit') {
 		$id_article = (int) _request('id_article');
-		$flux .= "\n<script>window.rmDocuments = " . json_encode(redaction_moderne_documents($id_article), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) . ';</script>';
+		$json = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP;
+		$flux .= "\n<script>window.rmDocuments = " . json_encode(redaction_moderne_documents($id_article), $json)
+			. ";\nwindow.rmArticle = " . json_encode(redaction_moderne_article($id_article), $json) . ';</script>';
+		// thème clair / sombre choisi avant l'affichage (même préférence que le site public : nn-theme)
+		$flux .= "\n<script>try{var t=localStorage.getItem('nn-theme');if(t==='sombre'||t==='clair')document.documentElement.setAttribute('data-rm-theme',t)}catch(e){}</script>";
+		$flux .= "\n<link rel='preload' href='" . attribut_html(find_in_path('fonts/literata-latin.woff2')) . "' as='font' type='font/woff2' crossorigin>";
+		$flux .= "\n<link rel='stylesheet' href='" . attribut_html(timestamp(find_in_path('css/atelier.css'))) . "' type='text/css' />";
 		$flux .= "\n<script type='module' src='" . attribut_html(timestamp(find_in_path('js/editeur.js'))) . "'></script>";
+		$flux .= "\n<script type='module' src='" . attribut_html(timestamp(find_in_path('js/atelier.js'))) . "'></script>";
 	}
 	return $flux;
 }
@@ -71,6 +78,29 @@ function redaction_moderne_documents($id_article) {
 		];
 	}
 	return $docs;
+}
+
+/**
+ * Ce que l'atelier affiche de l'article : statut, adresse publique, image de une (logo), URL de la fiche.
+ */
+function redaction_moderne_article($id_article) {
+	$libelles = ['prepa' => 'Brouillon', 'prop' => 'Proposé', 'publie' => 'Publié', 'refuse' => 'Refusé', 'poubelle' => 'Poubelle'];
+	$infos = ['id' => $id_article, 'statut' => 'prepa', 'statut_libelle' => 'Nouvel article', 'url' => '', 'logo' => '',
+		'fiche' => generer_url_ecrire($id_article ? 'article' : 'articles', $id_article ? 'id_article=' . $id_article : ''),
+		'site' => textebrut($GLOBALS['meta']['nom_site'] ?? ''), 'domaine' => parse_url($GLOBALS['meta']['adresse_site'] ?? '', PHP_URL_HOST) ?: '',
+		'mots_minute' => defined('NN_MOTS_MINUTE') ? (int) NN_MOTS_MINUTE : 230];
+	if ($id_article > 0) {
+		include_spip('base/abstract_sql');
+		$statut = (string) sql_getfetsel('statut', 'spip_articles', 'id_article=' . $id_article);
+		$infos['statut'] = $statut;
+		$infos['statut_libelle'] = $libelles[$statut] ?? $statut;
+		$infos['url'] = generer_objet_url($id_article, 'article', '', '', true);
+		$chercher_logo = charger_fonction('chercher_logo', 'inc');
+		if ($logo = $chercher_logo($id_article, 'id_article', 'on')) {
+			$infos['logo'] = $logo[0];
+		}
+	}
+	return $infos;
 }
 
 /**

@@ -6,9 +6,38 @@ Plugin maison léger pour l'espace privé de Notre Nation. Il ne touche ni au si
 |---|---|---|
 | Éditeur visuel (TipTap 2) à la place du Porte-plume | page d'édition d'un article | `js/editeur.js` + `js/vendor/tiptap.js` (bundle local, aucun CDN) |
 | Mots-clés en boutons, enregistrés en AJAX | fiche de l'article et sous le formulaire d'édition | `prive/squelettes/inclure/mots_rapides.html`, `js/mots_rapides.js`, `action/redaction_moderne_mot.php` |
-| Mise en page d'écriture (colonne de 920 px, grand titre, chapô mis en valeur, boutons d'enregistrement toujours visibles) | les deux pages | `css/redaction_moderne.css` |
+| **Atelier d'écriture** plein écran (voir plus bas) | page d'édition d'un article | `js/atelier.js`, `css/atelier.css`, `fonts/` |
+| Mise en page de repli (colonne de 920 px, grand titre, chapô mis en valeur) quand le JavaScript ne tourne pas, et fiche de l'article | les deux pages | `css/redaction_moderne.css` |
 
 Rien n'est chargé ailleurs que sur `exec=article_edit` et `exec=article`.
+
+## L'atelier d'écriture
+
+La page d'édition devient un espace d'écriture : le décor de SPIP (bandeau, colonnes, fil d'Ariane) disparaît, il reste la feuille et un panneau. Tout est posé par `js/atelier.js` : sans JavaScript, la page de SPIP s'affiche comme avant. Aucun champ n'est retiré du formulaire, et l'enregistrement reste celui de SPIP.
+
+**Barre du haut** : retour à la fiche, statut (Brouillon, Proposé, Publié…), état (« Tout est enregistré » ou « Modifications non enregistrées · copie locale 14:32 »), mots et temps de lecture, voir en ligne, raccourcis clavier, thème clair ou sombre, mode concentration, panneau, et **Enregistrer** (⌘S ou Ctrl+S), qui passe au vert dès qu'il y a quelque chose à enregistrer.
+
+**Feuille** (780 px) : rubrique en pastille, grand titre en Bricolage Grotesque (Entrée passe au chapô), chapô en Literata avec un filet or et un compteur de signes, texte en Literata 19 px. Les autres champs (descriptif, lien…) sont repliés sous « Champs complémentaires », ouverts d'office s'ils contiennent quelque chose.
+
+**Écriture** :
+
+- barre flottante sur la sélection : gras, italique, lien (adresse saisie sur place, `www.` complété en `https://`), intertitre, sous-intertitre, citation ;
+- commandes « / » au début d'une ligne : intertitre, sous-intertitre, listes, citation, image (filtrées en tapant, flèches et Entrée) ;
+- bouton « + » en marge des lignes vides, qui ouvre le même menu ;
+- mode concentration (⌘. ou Ctrl+.) : barre et panneau s'effacent, la barre revient au survol du haut de l'écran ; Échap en sort.
+
+**Panneau** (ouvert par défaut au-delà de 1280 px ; l'onglet et l'état sont mémorisés) :
+
+| Onglet | Contenu |
+|---|---|
+| Médias | Formulaire d'envoi de SPIP (Bigup) et galerie des documents de l'article. Clic : insertion au curseur ; survol : Gauche, Centre, Droite ; glisser une vignette dans le texte la place à cet endroit. Un fichier de l'ordinateur déposé dans le texte est envoyé par Bigup puis inséré à l'endroit du dépôt. Pastille « Dans le texte » sur les documents déjà appelés. |
+| Classement | Les mots-clés en boutons (voir plus bas). |
+| Aperçu | Résultat Google (titre coupé vers 60 signes, rubrique, description) et carte de partage WhatsApp/Facebook, calculés comme le thème : chapô, sinon premier paragraphe en gras ; logo, sinon première image. |
+| Contrôle | Score « prêt à publier » : titre (15 à 100 signes), chapô ou premier paragraphe en gras, image de une, au moins un mot-clé, longueur, intertitres au-delà de 700 mots. Ce sont des conseils, rien n'est bloquant. Chiffres du texte : mots, lecture, signes, paragraphes, intertitres, images. |
+
+**Copie locale** : titre, chapô et texte sont copiés dans le navigateur (`localStorage`, clé `rm-brouillon-<id>`) à chaque pause de frappe et en quittant la page. Au retour, si cette copie diffère de ce qui est en base, un message propose « Restaurer » ou « Ignorer ». La copie est effacée dès que la page correspond à la base. Quitter la page avec des modifications non enregistrées demande confirmation.
+
+**Thème** : même préférence que le site public (`nn-theme` dans `localStorage`), sinon celle du système. Polices du thème, servies par le plugin (licence OFL dans `fonts/`).
 
 ## Ce qui est enregistré en base
 
@@ -53,11 +82,11 @@ Il retire :
 - les puces de Word ;
 - les paragraphes vides et les `<br>` isolés.
 
-Une image collée ou glissée dans l'éditeur n'est pas gardée. Un message invite à passer par « Ajouter une image ou un document » (colonne de gauche), puis « Insérer ».
+Une image collée dans l'éditeur n'est pas gardée. Une image glissée depuis l'ordinateur est confiée à Bigup, puis insérée à l'endroit du dépôt une fois envoyée.
 
 ## Images
 
-- La colonne de gauche de l'édition reste visible : elle porte les documents et leurs boutons d'insertion. Le bouton natif « Insérer » (`barre_inserer`) insère le document dans l'éditeur, à l'endroit du curseur.
+- Dans l'atelier, les documents sont dans l'onglet Médias du panneau. Sans l'atelier, la colonne de gauche de SPIP reste en place, et son bouton « Insérer » (`barre_inserer`) insère le document dans l'éditeur, à l'endroit du curseur.
 - Dans le texte, chaque document s'affiche avec sa vignette, son titre et son raccourci.
 - Au survol du document : boutons Gauche / Centre / Droite et Retirer. Retirer ôte le document du texte, mais il reste joint à l'article.
 - Vignettes : PHP fournit `window.rmDocuments` (documents de l'article et ceux que le texte appelle). Pour un document ajouté après l'ouverture de la page, la vignette est lue dans la colonne.
@@ -95,5 +124,5 @@ Licences : TipTap, ProseMirror et linkifyjs sont sous licence MIT.
 
 - **Pas de `pre_propre` / `post_propre`** : le texte reste en raccourcis, donc SPIP n'a rien à protéger.
 - **Pas de retrait de champs par expression régulière** dans `editer_contenu_objet` : c'est la configuration native de SPIP qui masque les champs.
-- **Pas de téléversement par glisser-déposer dans l'éditeur** : la zone d'ajout de documents (plugin Bigup) le fait déjà, avec ses contrôles.
-- **Pas de masquage de la colonne des documents** sur la page d'édition : elle sert à insérer les images.
+- **Pas de téléversement maison** : un fichier déposé dans le texte passe par Bigup, avec ses contrôles (taille, type, droits).
+- **Pas d'enregistrement automatique en base** : la copie automatique reste dans le navigateur. Enregistrer un article publié le modifie en ligne ; c'est donc une décision de la rédaction, pas un effet de bord.
