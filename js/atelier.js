@@ -9,6 +9,8 @@
    Rien n'est retiré du formulaire SPIP : les champs sont déplacés ou doublés, toujours dans le <form>. Le panneau, qui
    reçoit le formulaire d'envoi de documents (un autre <form>), vit en dehors. Sans JavaScript, la page reste celle de SPIP. */
 
+import { h, icone, toast, mac, MOD, sansNumero, couper, boutonTheme, blocApercu, blocControle } from './commun.js';
+
 const A = {
 	form: null,
 	ed: null,
@@ -20,80 +22,6 @@ const A = {
 };
 
 const MOTS_MINUTE = (window.rmArticle && window.rmArticle.mots_minute) || 230;
-
-/* ------------------------------------------------------------------ */
-/* Outils                                                             */
-/* ------------------------------------------------------------------ */
-
-function h(tag, attrs = {}, ...enfants) {
-	const el = document.createElement(tag);
-	for (const [k, v] of Object.entries(attrs)) {
-		if (v === null || v === undefined || v === false) continue;
-		if (k === 'class') el.className = v;
-		else if (k === 'text') el.textContent = v;
-		else if (k === 'html') el.innerHTML = v; // réservé aux icônes SVG écrites ici
-		else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-		else el.setAttribute(k, v === true ? '' : v);
-	}
-	for (const e of enfants.flat()) if (e !== null && e !== undefined && e !== false) el.append(e);
-	return el;
-}
-
-const ICONES = {
-	retour: '<path d="M15 6l-6 6 6 6"/>',
-	panneau: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M14.5 4.5v15"/>',
-	concentration: '<path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/>',
-	lune: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
-	soleil: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/>',
-	image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-9 8.5"/>',
-	tag: '<path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.5 1.5 0 0 1 0 2.1l-6.3 6.3a1.5 1.5 0 0 1-2.1 0z"/><circle cx="8" cy="8" r="1.5"/>',
-	oeil: '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
-	coche: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-	alerte: '<path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9"/>',
-	plus: '<path d="M12 5v14M5 12h14"/>',
-	fermer: '<path d="M6 6l12 12M18 6L6 18"/>',
-	lien: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
-	titre: '<path d="M5 5v14M14 5v14M5 12h9M18 10l2-1.5V19"/>',
-	soustitre: '<path d="M5 6v12M13 6v12M5 12h8M17 11.5a2 2 0 1 1 3 1.7L17 17h3.5"/>',
-	liste: '<path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.5" cy="6.5" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="17.5" r="1"/>',
-	numeros: '<path d="M10 6.5h10M10 12h10M10 17.5h10M4 5l1.5-1v5M3.8 14.2a1.5 1.5 0 1 1 2.2 1.3L4 18h2.5"/>',
-	citation: '<path d="M6 17c-1.5-1-2-2.8-2-4.6C4 9 6.2 6.8 9 6.5M15 17c-1.5-1-2-2.8-2-4.6 0-3.4 2.2-5.6 5-5.9"/>',
-	texte: '<path d="M5 6h14M12 6v13"/>',
-	clavier: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
-	externe: '<path d="M14 4h6v6M20 4l-9 9M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>',
-};
-
-function icone(nom, taille = 20) {
-	const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-	s.setAttribute('viewBox', '0 0 24 24');
-	s.setAttribute('width', taille);
-	s.setAttribute('height', taille);
-	s.setAttribute('aria-hidden', 'true');
-	s.setAttribute('focusable', 'false');
-	s.innerHTML = ICONES[nom] || '';
-	s.classList.add('rm-ico');
-	return s;
-}
-
-const mac = /Mac|iPhone|iPad/.test(navigator.platform);
-const MOD = mac ? '⌘' : 'Ctrl+';
-
-let minuterieToast;
-function toast(message, actions = [], duree = 3200) {
-	let t = document.querySelector('.rm-toast');
-	if (!t) {
-		t = h('div', { class: 'rm-toast', role: 'status', 'aria-live': 'polite' });
-		document.body.append(t);
-	}
-	t.replaceChildren(h('span', { text: message }), ...actions.map(([libelle, faire]) =>
-		h('button', { type: 'button', class: 'rm-toast__action', text: libelle, onclick: () => { faire(); t.classList.remove('is-visible'); } })));
-	t.classList.add('is-visible');
-	clearTimeout(minuterieToast);
-	if (duree) minuterieToast = setTimeout(() => t.classList.remove('is-visible'), duree);
-}
-
-const sansNumero = (s) => String(s || '').replace(/^\s*\d+\.\s*/, '').trim();
-const couper = (s, n) => (s.length <= n ? s : s.slice(0, n).replace(/\s+\S*$/, '') + ' …');
 
 function autoHauteur(ta) {
 	ta.style.height = 'auto';
@@ -179,7 +107,7 @@ function barre() {
 	const rubriqueSelect = champ('id_parent');
 	const etat = h('span', { class: 'rm-sauvegarde', role: 'status', 'aria-live': 'polite' });
 	const compteur = h('span', { class: 'rm-compteur', title: 'Mots et temps de lecture' });
-	const theme = h('button', { type: 'button', class: 'rm-icone', title: 'Thème clair ou sombre', 'aria-label': 'Thème clair ou sombre', onclick: basculerTheme });
+	const theme = boutonTheme();
 	const enregistrer = h('button', { type: 'button', class: 'rm-enregistrer', onclick: envoyer, title: `Enregistrer (${MOD}S)` },
 		h('span', { text: 'Enregistrer' }), h('kbd', { text: `${MOD}S` }));
 
@@ -205,7 +133,6 @@ function barre() {
 			enregistrer));
 	document.body.prepend(el);
 	A.barre = { el, etat, compteur, theme, enregistrer };
-	majTheme();
 	return rubriqueSelect;
 }
 
@@ -669,39 +596,17 @@ function vueClassement(vue) {
 /* --- Aperçu --- */
 
 function vueApercu(vue) {
-	vue.append(
-		h('h3', { class: 'rm-vue__titre', text: 'Dans Google' }),
-		h('div', { class: 'rm-google' },
-			h('div', { class: 'rm-google__site' }, h('span', { class: 'rm-google__favicon', text: 'N' }),
-				h('span', {}, h('strong', { text: A.article.site || 'Notre Nation' }), h('span', { class: 'rm-google__url' }))),
-			h('div', { class: 'rm-google__titre' }),
-			h('div', { class: 'rm-google__desc' })),
-		h('h3', { class: 'rm-vue__titre', text: 'Partagé sur WhatsApp ou Facebook' }),
-		h('div', { class: 'rm-partage' },
-			h('div', { class: 'rm-partage__image' }),
-			h('div', { class: 'rm-partage__texte' },
-				h('div', { class: 'rm-partage__domaine', text: A.article.domaine || 'notrenation.com' }),
-				h('div', { class: 'rm-partage__titre' }),
-				h('div', { class: 'rm-partage__desc' }))),
-		h('p', { class: 'rm-vue__note', text: 'Aperçus calculés comme le site : titre, puis chapô (ou premier paragraphe en gras), puis image de une.' }));
+	A.apercu = blocApercu(A.article);
+	vue.append(A.apercu.el);
 }
 
 function majApercu(st) {
-	const vue = A.panneau.querySelector('#rm-vue-apercu');
-	const titre = (champ('titre')?.value || '').trim() || 'Titre de l’article';
-	const desc = description(st) || 'Le chapô ou le premier paragraphe apparaîtra ici.';
-	const rubrique = sansNumero(champ('id_parent')?.selectedOptions?.[0]?.textContent);
-	vue.querySelector('.rm-google__url').textContent = `${A.article.domaine || 'notrenation.com'} › ${rubrique || 'article'}`;
-	vue.querySelector('.rm-google__titre').textContent = couper(`${titre} – Notre Nation`, 62);
-	vue.querySelector('.rm-google__desc').textContent = couper(desc, 158);
-	vue.querySelector('.rm-partage__titre').textContent = couper(titre, 90);
-	vue.querySelector('.rm-partage__desc').textContent = couper(desc, 120);
-	const image = A.article.logo || premiereImage();
-	const cadre = vue.querySelector('.rm-partage__image');
-	if (image !== cadre.dataset.src) {
-		cadre.dataset.src = image || '';
-		cadre.replaceChildren(image ? h('img', { src: image, alt: '' }) : h('span', { text: 'Pas d’image de une' }));
-	}
+	A.apercu.maj({
+		titre: champ('titre')?.value,
+		desc: description(st),
+		rubrique: sansNumero(champ('id_parent')?.selectedOptions?.[0]?.textContent),
+		image: A.article.logo || premiereImage(),
+	});
 }
 
 function premiereImage() {
@@ -713,59 +618,26 @@ function premiereImage() {
 /* --- Contrôle --- */
 
 function vueControle(vue) {
-	vue.append(
-		h('div', { class: 'rm-score' },
-			h('div', { class: 'rm-score__anneau' }, h('span', { class: 'rm-score__chiffre' })),
-			h('div', {}, h('strong', { class: 'rm-score__titre' }), h('p', { class: 'rm-score__texte' }))),
-		h('ul', { class: 'rm-checklist' }),
-		h('h3', { class: 'rm-vue__titre', text: 'Le texte' }),
-		h('dl', { class: 'rm-stats' }));
-}
-
-function verifications(st) {
-	const titre = (champ('titre')?.value || '').trim();
-	const chapo = (champ('chapo')?.value || '').trim();
-	const mots = document.querySelector('.rm-mots');
-	const l = [];
-	l.push(titre.length < 15
-		? [false, 'Titre', titre ? `Titre très court (${titre.length} signes).` : 'Pas encore de titre.']
-		: titre.length > 100
-			? [false, 'Titre', `Titre de ${titre.length} signes : Google en affiche environ 60.`]
-			: [true, 'Titre', `${titre.length} signes.`]);
-	l.push(chapo
-		? [chapo.length <= 320, 'Chapô', chapo.length <= 320 ? `Chapô rempli (${chapo.length} signes).` : `Chapô de ${chapo.length} signes : visez moins de 300.`]
-		: st.premierGras
-			? [true, 'Chapô', 'Le premier paragraphe en gras sert de chapô.']
-			: [false, 'Chapô', 'Ni chapô, ni premier paragraphe en gras : le début du texte sera repris tel quel.']);
-	l.push(A.article.logo
-		? [true, 'Image de une', 'Logo de l’article présent.']
-		: [false, 'Image de une', st.images ? 'Pas de logo : la première image du texte sera utilisée au partage, si elle existe.' : 'Ni logo, ni image : l’article sera partagé sans visuel.']);
-	if (mots) {
-		const n = mots.querySelectorAll('.rm-mot.is-active').length;
-		l.push([n > 0, 'Classement', n ? `${n} mot${n > 1 ? 's' : ''}-clé${n > 1 ? 's' : ''} posé${n > 1 ? 's' : ''}.` : 'Aucun mot-clé : choisissez au moins un sous-thème.']);
-	}
-	l.push(st.mots < 120
-		? [false, 'Longueur', `${st.mots} mots : article très court.`]
-		: [true, 'Longueur', `${st.mots} mots, ${st.minutes} min de lecture.`]);
-	if (st.mots > 700) l.push([st.intertitres > 0, 'Intertitres', st.intertitres ? `${st.intertitres} intertitre${st.intertitres > 1 ? 's' : ''}.` : 'Plus de 700 mots sans intertitre : découpez le texte.']);
-	return l;
+	A.controle = blocControle();
+	vue.append(A.controle.el);
 }
 
 function majControle(st) {
-	const vue = A.panneau.querySelector('#rm-vue-controle');
-	const l = verifications(st);
-	const ok = l.filter((x) => x[0]).length;
-	vue.querySelector('.rm-score__chiffre').textContent = `${ok}/${l.length}`;
-	vue.querySelector('.rm-score__anneau').style.setProperty('--rm-part', `${Math.round((ok / l.length) * 100)}%`);
-	vue.querySelector('.rm-score__titre').textContent = ok === l.length ? 'Prêt à publier' : `${l.length - ok} point${l.length - ok > 1 ? 's' : ''} à revoir`;
-	vue.querySelector('.rm-score__texte').textContent = ok === l.length ? 'Tout est en ordre.' : 'Rien de bloquant : ce sont des conseils.';
-	vue.querySelector('.rm-checklist').replaceChildren(...l.map(([bon, nom, detail]) =>
-		h('li', { class: bon ? 'is-ok' : 'is-ko' }, icone(bon ? 'coche' : 'alerte', 18), h('span', {}, h('strong', { text: nom }), h('span', { text: detail })))));
-	const stats = [['Mots', st.mots], ['Lecture', `${st.minutes} min`], ['Signes', st.signes.toLocaleString('fr-FR')], ['Paragraphes', st.paragraphes], ['Intertitres', st.intertitres], ['Images', st.images]];
-	vue.querySelector('.rm-stats').replaceChildren(...stats.map(([k, v]) => h('div', {}, h('dt', { text: k }), h('dd', { text: String(v) }))));
+	const mots = document.querySelector('.rm-mots');
+	const aRevoir = A.controle.maj({
+		titre: champ('titre')?.value,
+		chapo: champ('chapo')?.value,
+		premierGras: st.premierGras,
+		logo: A.article.logo,
+		images: st.images,
+		motsCles: mots ? mots.querySelectorAll('.rm-mot.is-active').length : null,
+		mots: st.mots,
+		minutes: st.minutes,
+		intertitres: st.intertitres,
+	}, [['Mots', st.mots], ['Lecture', `${st.minutes} min`], ['Signes', st.signes.toLocaleString('fr-FR')], ['Paragraphes', st.paragraphes], ['Intertitres', st.intertitres], ['Images', st.images]]);
 	const p = A.panneau.querySelector('#rm-onglet-controle .rm-onglet__pastille');
-	p.hidden = ok === l.length;
-	p.textContent = l.length - ok;
+	p.hidden = !aRevoir;
+	p.textContent = aRevoir;
 }
 
 /* ------------------------------------------------------------------ */
@@ -847,21 +719,6 @@ function concentration(forcer) {
 	if (A.focusMode) toast(`Mode concentration. Échap ou ${MOD}. pour en sortir.`, [], 2200);
 }
 
-function majTheme() {
-	const sombre = document.documentElement.getAttribute('data-rm-theme') === 'sombre'
-		|| (!document.documentElement.hasAttribute('data-rm-theme') && matchMedia('(prefers-color-scheme: dark)').matches);
-	A.barre.theme.replaceChildren(icone(sombre ? 'soleil' : 'lune', 19));
-}
-
-function basculerTheme() {
-	const sombre = document.documentElement.getAttribute('data-rm-theme') === 'sombre'
-		|| (!document.documentElement.hasAttribute('data-rm-theme') && matchMedia('(prefers-color-scheme: dark)').matches);
-	const nouveau = sombre ? 'clair' : 'sombre';
-	document.documentElement.setAttribute('data-rm-theme', nouveau);
-	try { localStorage.setItem('nn-theme', nouveau); } catch (e) { /* rien */ }
-	majTheme();
-}
-
 function aide() {
 	const lignes = [
 		[`${MOD}S`, 'Enregistrer'], ['/', 'Insérer un intertitre, une liste, une citation, une image'],
@@ -910,7 +767,6 @@ function init() {
 	raccourcis();
 	A.initial = valeurs();
 	champ('id_parent')?.addEventListener('change', planifier);
-	matchMedia('(prefers-color-scheme: dark)').addEventListener('change', majTheme);
 
 	const ed = window.rmRedaction?.editeur?.();
 	if (ed) brancherEditeur(ed);

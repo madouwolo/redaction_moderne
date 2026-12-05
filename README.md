@@ -7,6 +7,8 @@ Plugin maison léger pour l'espace privé de Notre Nation. Il ne touche ni au si
 | Éditeur visuel (TipTap 2) à la place du Porte-plume | page d'édition d'un article | `js/editeur.js` + `js/vendor/tiptap.js` (bundle local, aucun CDN) |
 | Mots-clés en boutons, enregistrés en AJAX | fiche de l'article et sous le formulaire d'édition | `prive/squelettes/inclure/mots_rapides.html`, `js/mots_rapides.js`, `action/redaction_moderne_mot.php` |
 | **Atelier d'écriture** plein écran (voir plus bas) | page d'édition d'un article | `js/atelier.js`, `css/atelier.css`, `fonts/` |
+| **Fiche moderne** de l'article (voir plus bas) | fiche d'un article (`exec=article`) | `js/fiche.js`, `css/fiche.css` |
+| Outils communs : icônes, message éphémère, thème, aperçus Google et partage, contrôle « prêt à publier » | les deux pages | `js/commun.js` |
 | Mise en page de repli (colonne de 920 px, grand titre, chapô mis en valeur) quand le JavaScript ne tourne pas, et fiche de l'article | les deux pages | `css/redaction_moderne.css` |
 
 Rien n'est chargé ailleurs que sur `exec=article_edit` et `exec=article`.
@@ -38,6 +40,30 @@ La page d'édition devient un espace d'écriture : le décor de SPIP (bandeau, c
 **Copie locale** : titre, chapô et texte sont copiés dans le navigateur (`localStorage`, clé `rm-brouillon-<id>`) à chaque pause de frappe et en quittant la page. Au retour, si cette copie diffère de ce qui est en base, un message propose « Restaurer » ou « Ignorer ». La copie est effacée dès que la page correspond à la base. Quitter la page avec des modifications non enregistrées demande confirmation.
 
 **Thème** : même préférence que le site public (`nn-theme` dans `localStorage`), sinon celle du système. Polices du thème, servies par le plugin (licence OFL dans `fonts/`).
+
+## La fiche de l'article
+
+La fiche (`exec=article`) prend le même habit que l'atelier. Tout est posé par `js/fiche.js` ; sans JavaScript, la fiche de SPIP reste en place. Les formulaires de SPIP sont déplacés tels quels : ils gardent leur AJAX et leurs contrôles de droits.
+
+**Barre du haut** : retour à la rubrique, statut, numéro, visites (lien vers les statistiques), voir en ligne, thème, et **Modifier** (touche E). Quand le grand titre sort de l'écran, il réapparaît en petit dans la barre.
+
+**Colonne principale** : rubrique, grand titre, ligne d'informations (date, auteurs, mots et temps de lecture), adresse publique (bouton Modifier de SPIP), puis l'article tel qu'il se lit, dans les polices du site, et ses documents en galerie. Un « lien hypertexte » rempli apparaît en encadré sous le texte.
+
+**Colonne de côté, en cartes** :
+
+| Carte | Contenu |
+|---|---|
+| Publication | Statut en pastilles (Brouillon, Proposé, Publié, Refusé, Poubelle), seulement ceux que l'auteur a le droit de choisir. Publier, retirer du site ou mettre à la poubelle demande une confirmation ; le changement passe par le formulaire natif de SPIP. Date de publication (formulaire natif). |
+| Prêt à publier ? | Le même contrôle que dans l'atelier, calculé sur l'article enregistré ; la liste disparaît quand tout est bon. |
+| Classement | Les mots-clés en boutons. |
+| Image de une | Formulaire du logo. |
+| Auteurs | Formulaire des auteurs. |
+| Aperçu | Google et partage WhatsApp/Facebook. |
+| Options (repliée) | Forum, redirection, convertir en page, poster un message. |
+
+La colonne « articles de la même rubrique » de SPIP n'est plus affichée : le retour de la barre mène à la rubrique.
+
+À savoir : passer un article en « Proposé » remet sa date à l'heure du changement. C'est le fonctionnement normal de SPIP, pas un effet du plugin.
 
 ## Ce qui est enregistré en base
 
