@@ -9,7 +9,7 @@
    Rien n'est retiré du formulaire SPIP : les champs sont déplacés ou doublés, toujours dans le <form>. Le panneau, qui
    reçoit le formulaire d'envoi de documents (un autre <form>), vit en dehors. Sans JavaScript, la page reste celle de SPIP. */
 
-import { h, icone, toast, mac, MOD, sansNumero, couper, boutonTheme, blocApercu, blocControle } from './commun.js';
+import { h, icone, toast, mac, MOD, sansNumero, couper, boutonTheme, blocApercu, blocControle, demarrer } from './commun.js';
 
 const A = {
 	form: null,
@@ -780,5 +780,4 @@ function init() {
 	if (erreur && erreur.textContent.trim()) toast(erreur.textContent.trim(), [], 8000);
 }
 
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-else init();
+demarrer(init);

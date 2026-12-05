@@ -7,7 +7,7 @@
    Les formulaires de SPIP (statut, date, auteurs, logo, mots-clés, forum, redirection) sont déplacés tels quels, avec leur
    fonctionnement AJAX et leurs contrôles de droits. Sans JavaScript, la fiche de SPIP reste en place. */
 
-import { h, icone, toast, sansNumero, boutonTheme, blocApercu, blocControle } from './commun.js';
+import { h, icone, toast, sansNumero, boutonTheme, blocApercu, blocControle, demarrer } from './commun.js';
 
 const art = window.rmArticle || {};
 const MOTS_MINUTE = art.mots_minute || 230;
@@ -280,5 +280,4 @@ function init() {
 	if (err && err.textContent.trim()) toast(err.textContent.trim(), [], 8000);
 }
 
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-else init();
+demarrer(init);

@@ -84,6 +84,14 @@
 	}
 }
 
+/* ---------- Pas de flash de l'ancienne mise en page ----------
+   html.rm-prepare est posé dans le <head> et retiré par le JavaScript une fois la page installée (ou au bout de 2,5 s). */
+
+html.rm-prepare { background: var(--at-fond); }
+html.rm-prepare body { opacity: 0; }
+body.rm-atelier, body.rm-fiche { transition: opacity .18s ease-out; }
+@media (prefers-reduced-motion: reduce) { body.rm-atelier, body.rm-fiche { transition: none; } }
+
 /* ---------- Page : on retire le décor de SPIP ---------- */
 
 body.rm-atelier {

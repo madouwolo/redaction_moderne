@@ -213,3 +213,17 @@ export function blocControle({ avecChiffres = true } = {}) {
 	}
 	return { el, maj };
 }
+
+/* ------------------------------------------------------------------ */
+/* Affichage de la page                                               */
+/* ------------------------------------------------------------------ */
+
+/** Lance l'installation de la page, puis la rend visible (même si l'installation a échoué). */
+export function demarrer(init) {
+	const go = () => {
+		try { init(); } catch (e) { console.error('Rédaction moderne :', e); }
+		document.documentElement.classList.remove('rm-prepare'); // les nouvelles règles sont déjà en place pour le prochain affichage
+	};
+	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go);
+	else go();
+}

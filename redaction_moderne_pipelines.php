@@ -30,7 +30,10 @@ function redaction_moderne_header_prive($flux) {
 	$id_article = (int) _request('id_article');
 	$json = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP;
 	// thème clair / sombre choisi avant l'affichage (même préférence que le site public : nn-theme)
-	$flux .= "\n<script>try{var t=localStorage.getItem('nn-theme');if(t==='sombre'||t==='clair')document.documentElement.setAttribute('data-rm-theme',t)}catch(e){}</script>";
+	// et page masquée le temps que le JavaScript installe la nouvelle mise en page (pas de flash de l'ancienne) ;
+	// filet de sécurité : la page réapparaît d'elle-même au bout de 2,5 s si le JavaScript échoue
+	$flux .= "\n<script>(function(d){d.classList.add('rm-prepare');setTimeout(function(){d.classList.remove('rm-prepare')},2500);"
+		. "try{var t=localStorage.getItem('nn-theme');if(t==='sombre'||t==='clair')d.setAttribute('data-rm-theme',t)}catch(e){}})(document.documentElement)</script>";
 	$flux .= "\n<script>window.rmArticle = " . json_encode(redaction_moderne_article($id_article), $json) . ';</script>';
 	$flux .= "\n<link rel='stylesheet' href='" . attribut_html(timestamp(find_in_path('css/atelier.css'))) . "' type='text/css' />";
 
