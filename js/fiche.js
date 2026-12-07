@@ -196,6 +196,14 @@ function cote() {
 	const auteurs = conteneur('.formulaire_editer_liens-auteurs');
 	if (auteurs) aside.append(carte('Auteurs', 'personne', auteurs));
 
+	// Abonnés (plugin abo_journal) : bouton « Mettre en premium » / « Retirer du premium », posé par SPIP dans la
+	// colonne #navigation que la fiche masque : on le reprend tel quel (lien signé inchangé)
+	const premium = document.querySelector('#navigation .abo-premium');
+	if (premium) {
+		premium.removeAttribute('style');
+		aside.append(carte('Abonnés', 'etoile', premium));
+	}
+
 	// Aperçu
 	const apercu = blocApercu(art);
 	aside.append(carte('Aperçu', 'oeil', apercu.el));
