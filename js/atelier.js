@@ -170,7 +170,8 @@ function feuille(rubriqueSelect) {
 
 	// Rubrique et statut au-dessus du titre, en pastille
 	const tete = h('div', { class: 'rm-surtete' });
-	if (rubriqueSelect) {
+	// Page unique (plugin Pages) : pas de rubrique, id_parent est un champ caché à -1
+	if (rubriqueSelect && rubriqueSelect.tagName === 'SELECT') {
 		rubriquesPub(rubriqueSelect);
 		const blocParent = rubriqueSelect.closest('.editer_parent');
 		blocParent.classList.add('rm-rubrique');
