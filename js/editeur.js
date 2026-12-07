@@ -18,6 +18,19 @@ const RE_MODELE_SEUL = /^<(img|doc|emb)(\d+)((?:\|[^<>\n]*)?)>$/i;
 const ALIGNEMENTS = ['left', 'center', 'right'];
 const LIBELLES_ALIGN = { left: 'Gauche', center: 'Centre', right: 'Droite' };
 const BALISES_PERMISES = /^(quote|strong|b|em|i|br|h3|a)$/i;
+// Vidéos et publications que le plugin oEmbed sait intégrer : l'adresse seule dans son paragraphe (ou entre < >)
+const FOURNISSEURS = String.raw`(?:www\.|m\.)?(?:youtube\.com/(?:watch\?|shorts/|embed/|live/)|youtu\.be/|vimeo\.com/|dailymotion\.com/(?:video|embed)|dai\.ly/|facebook\.com/[^\s<>]*/(?:videos|posts)/|fb\.watch/|(?:x|twitter)\.com/[^\s<>/]+/status/|instagram\.com/(?:p|reel)/|tiktok\.com/@[^\s<>/]+/video/|soundcloud\.com/)`;
+const RE_EMBED = new RegExp(String.raw`^(<?)(https?://${FOURNISSEURS}[^\s<>]*)>?$`, 'i');
+const RE_EMBED_CHEVRONS = new RegExp(String.raw`<https?://${FOURNISSEURS}[^\s<>]*>`, 'gi');
+const NOMS_FOURNISSEURS = [[/youtu/i, 'YouTube'], [/facebook|fb\.watch/i, 'Facebook'], [/dailymotion|dai\.ly/i, 'Dailymotion'], [/vimeo/i, 'Vimeo'],
+	[/twitter|\/\/(?:www\.)?x\.com/i, 'X (Twitter)'], [/instagram/i, 'Instagram'], [/tiktok/i, 'TikTok'], [/soundcloud/i, 'SoundCloud']];
+const fournisseur = (url) => (NOMS_FOURNISSEURS.find(([re]) => re.test(url)) || [null, 'Média'])[1];
+const idYoutube = (url) => (url.match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/|live\/)([\w-]{11})/) || [])[1] || '';
+/** Adresse de vidéo ou de publication intégrable (oEmbed), ou ''. */
+export function adresseEmbed(texte) {
+	const m = String(texte || '').trim().match(RE_EMBED);
+	return m ? m[2] : '';
+}
 
 /* ------------------------------------------------------------------ */
 /* 1. Ce que l'éditeur sait relire                                     */
@@ -25,7 +38,7 @@ const BALISES_PERMISES = /^(quote|strong|b|em|i|br|h3|a)$/i;
 
 /** Raison pour laquelle le texte doit rester dans l'éditeur classique, ou '' s'il est pris en charge. */
 function syntaxeNonGeree(texte) {
-	const t = texte.replace(RE_MODELE, '');
+	const t = texte.replace(RE_MODELE, '').replace(RE_EMBED_CHEVRONS, '');
 	const balise = t.match(/<\/?([a-z][a-z0-9]*)/gi);
 	if (balise) {
 		const autre = balise.find((b) => !BALISES_PERMISES.test(b.replace(/^<\/?/, '')));
@@ -122,6 +135,7 @@ function versHtml(texte) {
 		else if ((m = bloc.match(/^\{\{\{([\s\S]*)\}\}\}$/))) html += `<h2>${enLigne(m[1])}</h2>`;
 		else if ((m = bloc.match(/^<h3>([\s\S]*)<\/h3>$/i))) html += `<h3>${enLigne(m[1])}</h3>`;
 		else if ((m = bloc.match(RE_MODELE_SEUL))) html += figure(m[1], m[2], m[3]);
+		else if ((m = bloc.match(RE_EMBED))) html += `<div data-spip-embed="${echapperAttr(m[2])}" data-chevrons="${m[1] ? '1' : ''}"></div>`;
 		else html += `<p>${enLigne(bloc)}</p>`;
 	}
 	viderListe();
@@ -225,6 +239,9 @@ function blocs(noeuds) {
 				sortie.push(`<${a.type}${a.idDocument}${a.align ? '|' + a.align : ''}${a.reste || ''}>`);
 				break;
 			}
+			case 'spipEmbed':
+				if (n.attrs.url) sortie.push(n.attrs.chevrons ? `<${n.attrs.url}>` : n.attrs.url);
+				break;
 			default:
 				if (n.content) sortie.push(...blocs(n.content));
 		}
@@ -426,6 +443,88 @@ const SpipMedia = Node.create({
 	},
 });
 
+/** Vidéo ou publication intégrée (YouTube, Facebook…) : une adresse seule, que le plugin oEmbed change en lecteur sur le site. */
+const SpipEmbed = Node.create({
+	name: 'spipEmbed',
+	group: 'block',
+	atom: true,
+	draggable: true,
+	selectable: true,
+
+	addAttributes() {
+		return {
+			url: { default: '', parseHTML: (el) => el.getAttribute('data-spip-embed') || '' },
+			chevrons: { default: false, parseHTML: (el) => el.getAttribute('data-chevrons') === '1' },
+		};
+	},
+
+	parseHTML() {
+		return [{ tag: 'div[data-spip-embed]' }];
+	},
+
+	renderHTML({ node }) {
+		return ['div', { 'data-spip-embed': node.attrs.url, 'data-chevrons': node.attrs.chevrons ? '1' : '' }];
+	},
+
+	addNodeView() {
+		return ({ node, getPos, editor }) => {
+			const dom = document.createElement('figure');
+			dom.contentEditable = 'false';
+			dom.className = 'rm-embed';
+			const dessiner = (n) => {
+				const url = n.attrs.url;
+				const nom = fournisseur(url);
+				const yt = idYoutube(url);
+				dom.replaceChildren();
+				const visuel = document.createElement('div');
+				visuel.className = 'rm-embed__visuel';
+				if (yt) {
+					const img = document.createElement('img');
+					img.src = `https://i.ytimg.com/vi/${yt}/mqdefault.jpg`;
+					img.alt = '';
+					img.loading = 'lazy';
+					img.referrerPolicy = 'no-referrer';
+					img.addEventListener('error', () => img.remove(), { once: true });
+					visuel.append(img);
+				}
+				const lecture = document.createElement('span');
+				lecture.className = 'rm-embed__lecture';
+				lecture.setAttribute('aria-hidden', 'true');
+				visuel.append(lecture);
+				const texte = document.createElement('figcaption');
+				const t = document.createElement('strong');
+				t.textContent = `${nom} · intégré sur le site`;
+				const u = document.createElement('a');
+				u.href = url;
+				u.target = '_blank';
+				u.rel = 'noopener noreferrer';
+				u.textContent = url;
+				const retirer = document.createElement('button');
+				retirer.type = 'button';
+				retirer.className = 'rm-media__retirer';
+				retirer.textContent = 'Retirer';
+				retirer.addEventListener('click', () => {
+					const pos = getPos();
+					editor.chain().focus().deleteRange({ from: pos, to: pos + n.nodeSize }).run();
+				});
+				texte.append(t, u, retirer);
+				dom.append(visuel, texte);
+			};
+			dessiner(node);
+			return {
+				dom,
+				update: (n) => {
+					if (n.type.name !== 'spipEmbed') return false;
+					dessiner(n);
+					return true;
+				},
+				stopEvent: (e) => !!e.target.closest?.('button, a'),
+				ignoreMutation: () => true,
+			};
+		};
+	},
+});
+
 /* ------------------------------------------------------------------ */
 /* 6. Barre d'outils                                                   */
 /* ------------------------------------------------------------------ */
@@ -559,6 +658,7 @@ function extensions() {
 				: 'Tapez « / » pour un intertitre, une liste, une citation ou une image'),
 		}),
 		SpipMedia,
+		SpipEmbed,
 	];
 }
 
@@ -592,6 +692,12 @@ function creer(bloc, html) {
 				return false;
 			},
 			handlePaste: (view, event) => {
+				// adresse YouTube, Facebook, X… collée seule : intégrée comme vidéo
+				const colle = event.clipboardData?.getData('text/plain') || '';
+				if (adresseEmbed(colle) && !event.clipboardData.getData('text/html').includes('<img')) {
+					insererEmbed(colle);
+					return true;
+				}
 				if (event.clipboardData?.files?.length && !event.clipboardData.getData('text/plain')) {
 					message('Les images collées ne sont pas gardées : ajoutez-les comme document, puis « Insérer ».', true);
 					return true;
@@ -613,6 +719,22 @@ function insererDocument(modele, pos) {
 	const chaine = editeur.chain().focus();
 	if (typeof pos === 'number') chaine.insertContentAt(Math.min(pos, editeur.state.doc.content.size), html);
 	else chaine.insertContent(html);
+	chaine.run();
+	return true;
+}
+
+/** Insère une vidéo ou une publication (adresse reconnue par oEmbed) au curseur, dans son propre bloc. */
+function insererEmbed(texte) {
+	const url = adresseEmbed(texte);
+	if (!editeur || !url) return false;
+	const { $from } = editeur.state.selection;
+	const chaine = editeur.chain().focus();
+	// ligne vide : la vidéo prend sa place
+	if ($from.parent.type.name === 'paragraph' && !$from.parent.content.size && $from.depth === 1) {
+		chaine.insertContentAt({ from: $from.before(), to: $from.after() }, { type: 'spipEmbed', attrs: { url } });
+	} else {
+		chaine.insertContent({ type: 'spipEmbed', attrs: { url } });
+	}
 	chaine.run();
 	return true;
 }
@@ -731,4 +853,4 @@ function allerRetour(texte) {
 	ed.destroy();
 	return r;
 }
-window.rmRedaction = { versHtml, versSpip, norme, syntaxeNonGeree, nettoyerCollage, allerRetour, insererDocument, recharger, editeur: () => editeur };
+window.rmRedaction = { versHtml, versSpip, norme, syntaxeNonGeree, nettoyerCollage, allerRetour, insererDocument, insererEmbed, adresseEmbed, recharger, editeur: () => editeur };

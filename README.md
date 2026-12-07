@@ -19,12 +19,20 @@ La page d'édition devient un espace d'écriture : le décor de SPIP (bandeau, c
 
 **Barre du haut** : retour à la fiche, statut (Brouillon, Proposé, Publié…), état (« Tout est enregistré » ou « Modifications non enregistrées · copie locale 14:32 »), mots et temps de lecture, voir en ligne, raccourcis clavier, thème clair ou sombre, mode concentration, panneau, et **Enregistrer** (⌘S ou Ctrl+S), qui passe au vert dès qu'il y a quelque chose à enregistrer.
 
-**Feuille** (780 px) : rubrique en pastille, grand titre en Bricolage Grotesque (Entrée passe au chapô), chapô en Literata avec un filet or et un compteur de signes, texte en Literata 19 px. Les autres champs (descriptif, lien…) sont repliés sous « Champs complémentaires », ouverts d'office s'ils contiennent quelque chose.
+**Feuille** (780 px) : rubrique en pastille, grand titre en Bricolage Grotesque (Entrée passe au chapô), chapô en Literata avec un filet or et un compteur de signes, texte en Literata 19 px. Les autres champs (lien…) sont repliés sous « Champs complémentaires », ouverts d'office s'ils contiennent quelque chose.
+
+**Aides pour un rédacteur novice** :
+
+- **Surtitre** : sous le titre, une étiquette montre en direct le découpage que fera le site (« Surtitre : titre », même règle que `nn_decoupe_titre` du thème : deux-points suivi d'une espace, surtitre de 8 mots au plus). Sans surtitre, une astuce explique la convention.
+- **Lettres décoratives** : un titre ou un chapô collé depuis Facebook en « gras » Unicode (𝐒𝐞́𝐠𝐨𝐮) est signalé, avec un bouton « Convertir en texte normal » (normalisation NFKC). Les entités `&#119826;` que SPIP stocke pour ces lettres sont affichées comme des lettres.
+- **Rubriques de publicité** (`_RM_RUBRIQUES_PUB`, sinon `NN_RUBS_PUB` du thème, sous-rubriques comprises) : un rédacteur ne les voit pas dans le choix de rubrique, et le serveur refuse l'enregistrement s'il force la valeur (pipeline `formulaire_verifier`). Un administrateur les voit à la fin de la liste, marquées « · publicité », avec un avertissement.
 
 **Écriture** :
 
 - barre flottante sur la sélection : gras, italique, lien (adresse saisie sur place, `www.` complété en `https://`), intertitre, sous-intertitre, citation ;
-- commandes « / » au début d'une ligne : intertitre, sous-intertitre, listes, citation, image (filtrées en tapant, flèches et Entrée) ;
+- commandes « / » au début d'une ligne : intertitre, sous-intertitre, listes, citation, image, **vidéo ou publication** (filtrées en tapant, flèches et Entrée) ;
+- **vidéo** : une adresse YouTube, Dailymotion, Vimeo, Facebook, TikTok, X ou Instagram collée sur une ligne vide (ou saisie avec « / Vidéo ») devient une carte dans le texte. En base, c'est l'adresse seule dans son paragraphe : le plugin **oEmbed** la change en lecteur sur le site (vignette, lancement au clic, `youtube-nocookie.com`). Une adresse `<https://…>` entre chevrons est relue et gardée telle quelle ;
+- **hashtags** : un `#Hashtag` du titre, du chapô ou du texte qui porte le nom d'un mot-clé (comparaison sans accents, espaces ni ponctuation : `#DanbeBulon` = « Danbé Bulon ») est proposé dans l'onglet Classement, avec « Lier » ou « Tout lier », et par un message dès qu'il est tapé. Le texte n'est pas modifié ; un hashtag sans mot-clé correspondant est listé en pointillés ;
 - bouton « + » en marge des lignes vides, qui ouvre le même menu ;
 - mode concentration (⌘. ou Ctrl+.) : barre et panneau s'effacent, la barre revient au survol du haut de l'écran ; Échap en sort.
 
@@ -32,9 +40,9 @@ La page d'édition devient un espace d'écriture : le décor de SPIP (bandeau, c
 
 | Onglet | Contenu |
 |---|---|
-| Médias | Formulaire d'envoi de SPIP (Bigup) et galerie des documents de l'article. Clic : insertion au curseur ; survol : Gauche, Centre, Droite ; glisser une vignette dans le texte la place à cet endroit. Un fichier de l'ordinateur déposé dans le texte est envoyé par Bigup puis inséré à l'endroit du dépôt. Pastille « Dans le texte » sur les documents déjà appelés. |
+| Médias | **Image de une** en tête : aperçu recadré en 16:9 comme sur le site, alerte si l'image est petite (moins de 800 px) ou en hauteur, champs **Crédit photo** et **Légende** enregistrés à la volée (affichés sous l'image par le site), Retirer. Chaque image jointe a un bouton « Image de une » (action `redaction_moderne_une` : copie du fichier comme logo, reprise de son crédit et de sa légende ; droit `iconifier`). Puis le formulaire d'envoi de SPIP (Bigup) et la galerie des documents de l'article. Clic : insertion au curseur ; survol : Gauche, Centre, Droite ; glisser une vignette dans le texte la place à cet endroit. Un fichier de l'ordinateur déposé dans le texte est envoyé par Bigup puis inséré à l'endroit du dépôt. Pastille « Dans le texte » sur les documents déjà appelés. |
 | Classement | Les mots-clés en boutons (voir plus bas). |
-| Aperçu | Résultat Google (titre coupé vers 60 signes, rubrique, description) et carte de partage WhatsApp/Facebook, calculés comme le thème : chapô, sinon premier paragraphe en gras ; logo, sinon première image. |
+| Aperçu | Grande carte du site (image 16:9, rubrique, surtitre, titre court, chapô), résultat Google (titre coupé vers 60 signes, rubrique, description) et carte de partage WhatsApp/Facebook, calculés comme le thème : chapô, sinon premier paragraphe en gras ; logo, sinon première image. |
 | Contrôle | Score « prêt à publier » : titre (15 à 100 signes), chapô ou premier paragraphe en gras, image de une, au moins un mot-clé, longueur, intertitres au-delà de 700 mots. Ce sont des conseils, rien n'est bloquant. Chiffres du texte : mots, lecture, signes, paragraphes, intertitres, images. |
 
 **Copie locale** : titre, chapô et texte sont copiés dans le navigateur (`localStorage`, clé `rm-brouillon-<id>`) à chaque pause de frappe et en quittant la page. Au retour, si cette copie diffère de ce qui est en base, un message propose « Restaurer » ou « Ignorer ». La copie est effacée dès que la page correspond à la base. Quitter la page avec des modifications non enregistrées demande confirmation.
@@ -136,7 +144,7 @@ Une image collée dans l'éditeur n'est pas gardée. Une image glissée depuis l
 ## Mots-clés en boutons
 
 - Un groupe apparaît s'il est lié aux articles et ouvert au statut de l'auteur. Les restrictions par rubrique du plugin Motus sont respectées.
-- Les groupes listés dans `_RM_GROUPES_MASQUES` sont exclus. En local, `define('_RM_GROUPES_MASQUES', '1');` dans `config/mes_options.php` masque le groupe technique « menunav ».
+- Les groupes listés dans `_RM_GROUPES_MASQUES` sont exclus. En local, `define('_RM_GROUPES_MASQUES', '1,5,6');` dans `config/mes_options.php` masque le groupe technique « menunav » et les groupes « Type de contenu » et « Lieux », sans effet sur le site avant la v2.
 - Un groupe « un seul mot » se comporte comme un choix exclusif : poser un mot retire l'autre, côté serveur aussi.
 - Un groupe de plus de 24 mots (Sous-thèmes : 103 mots) ne montre que ses mots posés, plus un champ de recherche insensible aux accents.
 - **Sécurité** : chaque bouton porte une URL signée pour l'auteur connecté (`#URL_ACTION_AUTEUR`, contrôlée par `securiser_action`). L'action n'accepte que du POST et vérifie les mêmes droits que le formulaire natif : modifier l'article, `associermots`, `modifierliens` sur le mot. Une requête sans jeton valide est refusée (403).
@@ -146,8 +154,9 @@ Une image collée dans l'éditeur n'est pas gardée. Une image glissée depuis l
 
 1. Copier `plugins/redaction_moderne/` sur le site (le dossier `build/` est facultatif).
 2. Activer le plugin : Configuration → Gestion des plugins.
-3. Facultatif : définir `_RM_GROUPES_MASQUES` dans `config/mes_options.php`.
-4. Champs du formulaire article, réglés dans Configuration → Contenu du site → Articles. En local le 5 décembre 2026 : chapô activé ; PS et lien hypertexte désactivés ; surtitre et sous-titre l'étaient déjà. SPIP continue d'afficher un champ désactivé qui contient déjà du texte : rien n'est perdu.
+3. Facultatif : définir `_RM_GROUPES_MASQUES` et `_RM_RUBRIQUES_PUB` (ids des secteurs de publicité, ex. `'11,17'`) dans `config/mes_options.php`.
+3 bis. Installer et activer le plugin **oEmbed** (3.5.1, plugins.spip.net) pour que les vidéos soient intégrées sur le site.
+4. Champs du formulaire article, réglés dans Configuration → Contenu du site → Articles. En local le 5 décembre 2026 : chapô activé ; PS, lien hypertexte et descriptif désactivés (le thème n'utilise pas le descriptif des articles) ; surtitre et sous-titre l'étaient déjà. SPIP continue d'afficher un champ désactivé qui contient déjà du texte : rien n'est perdu.
 5. Vider le cache.
 
 ## Reconstruire `js/vendor/tiptap.js`

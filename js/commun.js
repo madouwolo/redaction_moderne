@@ -64,6 +64,9 @@ export const ICONES = {
 	reglages: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
 	deplacer: '<path d="M4 12h16M14 6l6 6-6 6"/>',
 	externe: '<path d="M14 4h6v6M20 4l-9 9M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>',
+	etoile: '<path d="M12 3.8l2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z"/>',
+	video: '<rect x="3.5" y="6" width="12.5" height="12" rx="2.5"/><path d="M16 10.5l4.5-2.6v8.2L16 13.5"/>',
+	diese: '<path d="M9.5 4l-2 16M16.5 4l-2 16M5 9h15M4 15h15"/>',
 };
 
 export function icone(nom, taille = 20) {
@@ -128,12 +131,36 @@ export function boutonTheme() {
 /* ------------------------------------------------------------------ */
 
 /**
+ * Découpe « SURTITRE : suite » comme le thème (nn_decoupe_titre dans squelettes/mes_fonctions.php) :
+ * deux-points suivi d'une espace, surtitre de 2 à 70 signes et d'au plus 8 mots, guillemets équilibrés.
+ * Renvoie [surtitre, titre] (surtitre vide si pas de découpe).
+ */
+export function decoupeTitre(titre) {
+	const t = String(titre || '').trim();
+	const m = t.match(/^([\s\S]{2,70}?)[ \u00A0\u202F]*:[ \u00A0]+([\s\S]{3,})$/u);
+	if (m) {
+		const sur = m[1].trim();
+		const mots = sur.match(/[\p{L}’'-]+/gu) || [];
+		if (mots.length <= 8 && (sur.match(/«/g) || []).length === (sur.match(/»/g) || []).length) return [sur, m[2].trim()];
+	}
+	return ['', t];
+}
+
+/**
  * Bloc d'aperçu. maj({ titre, desc, rubrique, image }) le met à jour.
  * Mêmes règles que le thème : titre, puis chapô (ou premier paragraphe en gras), puis image de une.
  */
 export function blocApercu(article = {}) {
 	const q = {};
 	const el = h('div', { class: 'rm-apercus' },
+		h('h3', { class: 'rm-vue__titre', text: 'Sur le site (grande carte)' }),
+		h('div', { class: 'rm-carte-site' },
+			q.cimage = h('div', { class: 'rm-carte-site__image' }),
+			h('div', { class: 'rm-carte-site__texte' },
+				q.crub = h('span', { class: 'rm-carte-site__rub' }),
+				q.csur = h('span', { class: 'rm-carte-site__sur' }),
+				q.ctitre = h('div', { class: 'rm-carte-site__titre' }),
+				q.cdesc = h('div', { class: 'rm-carte-site__desc' }))),
 		h('h3', { class: 'rm-vue__titre', text: 'Dans Google' }),
 		h('div', { class: 'rm-google' },
 			h('div', { class: 'rm-google__site' }, h('span', { class: 'rm-google__favicon', text: 'N' }),
@@ -147,7 +174,7 @@ export function blocApercu(article = {}) {
 				h('div', { class: 'rm-partage__domaine', text: article.domaine || 'notrenation.com' }),
 				q.ptitre = h('div', { class: 'rm-partage__titre' }),
 				q.pdesc = h('div', { class: 'rm-partage__desc' }))),
-		h('p', { class: 'rm-vue__note', text: 'Aperçus calculés comme le site : titre, puis chapô (ou premier paragraphe en gras), puis image de une.' }));
+		h('p', { class: 'rm-vue__note', text: 'Aperçus calculés comme le site : surtitre « Surtitre : titre », chapô (ou premier paragraphe en gras), image de une recadrée en 16:9.' }));
 	function maj({ titre, desc, rubrique, image }) {
 		titre = (titre || '').trim() || 'Titre de l’article';
 		desc = (desc || '').replace(/\s+/g, ' ').trim() || 'Le chapô ou le premier paragraphe apparaîtra ici.';
@@ -155,10 +182,18 @@ export function blocApercu(article = {}) {
 		q.titre.textContent = couper(`${titre} – Notre Nation`, 62);
 		q.desc.textContent = couper(desc, 158);
 		q.ptitre.textContent = couper(titre, 90);
+		const [sur, court] = decoupeTitre(titre);
+		q.crub.textContent = rubrique || '';
+		q.crub.hidden = !rubrique;
+		q.csur.textContent = sur;
+		q.csur.hidden = !sur;
+		q.ctitre.textContent = court;
+		q.cdesc.textContent = couper(desc, 160);
 		q.pdesc.textContent = couper(desc, 120);
 		if ((image || '') !== q.image.dataset.src) {
 			q.image.dataset.src = image || '';
 			q.image.replaceChildren(image ? h('img', { src: image, alt: '' }) : h('span', { text: 'Pas d’image de une' }));
+			q.cimage.replaceChildren(image ? h('img', { src: image, alt: '' }) : h('span', { text: 'Pas d’image de une : motif bogolan à la place' }));
 		}
 	}
 	return { el, maj };

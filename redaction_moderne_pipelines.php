@@ -73,10 +73,12 @@ function redaction_moderne_header_prive($flux) {
  */
 function redaction_moderne_documents($id_article) {
 	$ids = [];
+	$joints = [];
 	if ($id_article > 0) {
 		include_spip('base/abstract_sql');
 		foreach (sql_allfetsel('id_document', 'spip_documents_liens', "objet='article' AND id_objet=" . $id_article) as $l) {
 			$ids[] = (int) $l['id_document'];
+			$joints[(int) $l['id_document']] = true;
 		}
 		$texte = (string) sql_getfetsel('texte', 'spip_articles', 'id_article=' . $id_article);
 		if (preg_match_all('/<(?:img|doc|emb)(\d+)/i', $texte, $m)) {
@@ -88,7 +90,7 @@ function redaction_moderne_documents($id_article) {
 		return new stdClass();
 	}
 	$docs = [];
-	$rows = sql_allfetsel('id_document, id_vignette, titre, fichier, extension, media', 'spip_documents', sql_in('id_document', $ids));
+	$rows = sql_allfetsel('id_document, id_vignette, titre, fichier, extension, media, distant', 'spip_documents', sql_in('id_document', $ids) . " AND mode NOT IN ('logoon', 'logooff')");
 	foreach ($rows as $d) {
 		$image = '';
 		if ($d['id_vignette']) {
@@ -100,6 +102,10 @@ function redaction_moderne_documents($id_article) {
 			'titre' => textebrut(typo($d['titre'])) ?: basename($d['fichier']),
 			'image' => $image ? _DIR_IMG . $image : '',
 			'media' => $d['media'],
+			'joint' => !empty($joints[(int) $d['id_document']]),
+			// peut devenir l'image de une : image locale jointe à l'article
+			'une' => !empty($joints[(int) $d['id_document']]) && $d['distant'] === 'non'
+				&& in_array(strtolower($d['extension']), ['jpg', 'jpeg', 'png', 'gif', 'webp'], true),
 		];
 	}
 	return $docs;
@@ -137,11 +143,15 @@ function redaction_moderne_article($id_article) {
 		}
 		$infos['statut_libelle'] = $libelles[$statut] ?? $statut;
 		$infos['url'] = generer_objet_url($id_article, 'article', '', '', true);
-		$chercher_logo = charger_fonction('chercher_logo', 'inc');
-		if ($logo = $chercher_logo($id_article, 'id_article', 'on')) {
-			$infos['logo'] = $logo[0];
+		include_spip('action/redaction_moderne_une');
+		$infos = array_merge($infos, redaction_moderne_une_infos($id_article));
+		include_spip('inc/autoriser');
+		if (autoriser('iconifier', 'article', $id_article)) {
+			$infos['action_une'] = str_replace('&amp;', '&', generer_action_auteur('redaction_moderne_une', (string) $id_article));
 		}
 	}
+	$infos['admin'] = redaction_moderne_est_admin();
+	$infos['rubriques_pub'] = redaction_moderne_rubriques_pub();
 	return $infos;
 }
 
@@ -165,6 +175,38 @@ function redaction_moderne_affiche_milieu($flux) {
 		$flux['data'] = substr_replace($flux['data'], $bloc, $p, 0);
 	} else {
 		$flux['data'] .= $bloc;
+	}
+	return $flux;
+}
+
+/** L'auteur connecté est administrateur (statut 0minirezo). */
+function redaction_moderne_est_admin() {
+	return ($GLOBALS['visiteur_session']['statut'] ?? '') === '0minirezo';
+}
+
+/**
+ * Rubriques réservées aux publicités (et leurs sous-rubriques) : un article rangé là sort du site éditorial.
+ * _RM_RUBRIQUES_PUB dans config/mes_options.php, sinon NN_RUBS_PUB du thème s'il est défini. Liste d'ids.
+ */
+function redaction_moderne_rubriques_pub() {
+	$liste = defined('_RM_RUBRIQUES_PUB') ? (string) _RM_RUBRIQUES_PUB : (defined('NN_RUBS_PUB') ? (string) NN_RUBS_PUB : '');
+	$ids = array_values(array_filter(array_map('intval', explode(',', $liste))));
+	if (!$ids) {
+		return [];
+	}
+	include_spip('base/abstract_sql');
+	include_spip('inc/rubriques');
+	return array_values(array_filter(array_map('intval', explode(',', calcul_branche_in($ids)))));
+}
+
+/** Un rédacteur ne range pas un article dans une rubrique de publicité (les administrateurs, si). */
+function redaction_moderne_formulaire_verifier($flux) {
+	if (($flux['args']['form'] ?? '') !== 'editer_article' || redaction_moderne_est_admin()) {
+		return $flux;
+	}
+	$id_parent = (int) _request('id_parent');
+	if ($id_parent && in_array($id_parent, redaction_moderne_rubriques_pub(), true)) {
+		$flux['data']['id_parent'] = 'Cette rubrique est réservée aux publicités : choisissez une rubrique du journal.';
 	}
 	return $flux;
 }

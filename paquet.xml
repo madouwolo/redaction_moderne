@@ -1,7 +1,7 @@
 <paquet
 	prefix="redaction_moderne"
 	categorie="edition"
-	version="1.0.0"
+	version="1.1.0"
 	etat="test"
 	compatibilite="[4.2.0;4.4.*]"
 	logo=""
@@ -17,4 +17,5 @@
 
 	<pipeline nom="header_prive" inclure="redaction_moderne_pipelines.php" />
 	<pipeline nom="affiche_milieu" inclure="redaction_moderne_pipelines.php" />
+	<pipeline nom="formulaire_verifier" inclure="redaction_moderne_pipelines.php" />
 </paquet>

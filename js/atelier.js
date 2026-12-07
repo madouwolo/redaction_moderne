@@ -9,7 +9,7 @@
    Rien n'est retiré du formulaire SPIP : les champs sont déplacés ou doublés, toujours dans le <form>. Le panneau, qui
    reçoit le formulaire d'envoi de documents (un autre <form>), vit en dehors. Sans JavaScript, la page reste celle de SPIP. */
 
-import { h, icone, toast, mac, MOD, sansNumero, couper, boutonTheme, blocApercu, blocControle, demarrer } from './commun.js';
+import { h, icone, toast, mac, MOD, sansNumero, couper, boutonTheme, blocApercu, blocControle, demarrer, decoupeTitre } from './commun.js';
 
 const A = {
 	form: null,
@@ -22,6 +22,15 @@ const A = {
 };
 
 const MOTS_MINUTE = (window.rmArticle && window.rmArticle.mots_minute) || 230;
+
+/** Entités numériques (&#119826;) en caractères : SPIP stocke ainsi les lettres hors du plan de base (base en utf8). */
+const decoderEntites = (s) => String(s || '').replace(/&#(\d+);|&#x([0-9a-f]+);/gi, (m, d, x) => {
+	const n = d ? parseInt(d, 10) : parseInt(x, 16);
+	return n > 0xFFFF && n <= 0x10FFFF ? String.fromCodePoint(n) : m;
+});
+/** Lettres « décoratives » (gras ou italique mathématiques collés depuis Facebook) : illisibles pour Google et les lecteurs d'écran. */
+const RE_DECORATIF = /[\u{1D400}-\u{1D7FF}]/u;
+const texteNormal = (s) => decoderEntites(s).normalize('NFKC');
 
 function autoHauteur(ta) {
 	ta.style.height = 'auto';
@@ -71,7 +80,7 @@ function stats() {
 			} else if (n.type.name === 'heading') {
 				intertitres++;
 				premier = false;
-			} else if (n.type.name === 'spipMedia') {
+			} else if (n.type.name === 'spipMedia' || n.type.name === 'spipEmbed') {
 				images++;
 			} else if (n.textContent.trim()) {
 				premier = false;
@@ -162,6 +171,7 @@ function feuille(rubriqueSelect) {
 	// Rubrique et statut au-dessus du titre, en pastille
 	const tete = h('div', { class: 'rm-surtete' });
 	if (rubriqueSelect) {
+		rubriquesPub(rubriqueSelect);
 		const blocParent = rubriqueSelect.closest('.editer_parent');
 		blocParent.classList.add('rm-rubrique');
 		const lib = blocParent.querySelector(':scope > label');
@@ -174,7 +184,7 @@ function feuille(rubriqueSelect) {
 	const input = champ('titre');
 	if (input) {
 		const ta = h('textarea', { class: 'rm-titre', rows: '1', placeholder: 'Titre de l’article', 'aria-label': 'Titre', spellcheck: 'true', lang: input.getAttribute('lang') || 'fr' });
-		ta.value = input.value;
+		ta.value = decoderEntites(input.value);
 		ta.addEventListener('input', () => {
 			input.value = ta.value.replace(/\s*\n\s*/g, ' ');
 			autoHauteur(ta);
@@ -189,9 +199,42 @@ function feuille(rubriqueSelect) {
 		input.classList.add('rm-cache');
 		input.setAttribute('tabindex', '-1');
 		input.after(ta);
+		// Surtitre : le site découpe « Surtitre : titre » ; on montre le résultat en direct
+		const indice = h('p', { class: 'rm-surtitre', 'aria-live': 'polite' });
+		const majIndice = () => {
+			const [sur, court] = decoupeTitre(ta.value);
+			indice.classList.toggle('is-actif', !!sur);
+			if (sur) {
+				indice.replaceChildren(h('span', { class: 'rm-surtitre__eti', text: 'Surtitre' }), h('strong', { text: sur }),
+					h('span', { class: 'rm-surtitre__sep', text: '·' }), h('span', { text: `titre affiché : « ${couper(court, 70)} »` }));
+			} else {
+				indice.replaceChildren(h('span', { class: 'rm-surtitre__eti', text: 'Astuce' }),
+					h('span', { text: 'écrivez « Surtitre : titre » (ex. « Biennale de Bamako : Konaté primé ») pour afficher un surtitre au-dessus du titre sur le site.' }));
+			}
+		};
+		ta.addEventListener('input', majIndice);
+		ta.after(indice);
+		// Lettres décoratives (𝐒𝐞́𝐠𝐨𝐮) dans le titre ou le chapô : proposer du texte normal
+		const decor = h('p', { class: 'rm-decor', hidden: true, role: 'status' });
+		const majDecor = () => {
+			const c = champ('chapo');
+			const ici = [RE_DECORATIF.test(ta.value) && 'le titre', c && RE_DECORATIF.test(decoderEntites(c.value)) && 'le chapô'].filter(Boolean);
+			decor.hidden = !ici.length;
+			if (!ici.length) return;
+			decor.replaceChildren(h('span', { text: `Lettres décoratives dans ${ici.join(' et ')} (copiées de Facebook ?) : Google, WhatsApp et les lecteurs d’écran les lisent mal.` }),
+				h('button', { type: 'button', text: 'Convertir en texte normal', onclick: () => {
+					if (RE_DECORATIF.test(ta.value)) { ta.value = texteNormal(ta.value); ta.dispatchEvent(new Event('input')); }
+					if (c && RE_DECORATIF.test(decoderEntites(c.value))) { c.value = texteNormal(c.value); c.dispatchEvent(new Event('input')); }
+					toast('Converti. Pensez à enregistrer.');
+				} }));
+		};
+		ta.addEventListener('input', majDecor);
+		champ('chapo')?.addEventListener('input', majDecor);
+		indice.after(decor);
+		requestAnimationFrame(majDecor);
 		tete.after(input.closest('.editer_titre'));
 		A.titre = ta;
-		requestAnimationFrame(() => autoHauteur(ta));
+		requestAnimationFrame(() => { autoHauteur(ta); majIndice(); });
 	}
 
 	// Chapô : accroche, avec un compteur de signes
@@ -226,6 +269,28 @@ function feuille(rubriqueSelect) {
 	champ('texte')?.addEventListener('input', changement);
 }
 
+/**
+ * Rubriques de publicité (Pub, Hpub et leurs sous-rubriques) : un article rangé là sort du journal.
+ * Rédacteur : elles disparaissent du choix (le serveur refuse aussi). Administrateur : marquées et placées à la fin,
+ * avec un avertissement.
+ */
+function rubriquesPub(select) {
+	const pub = new Set((A.article.rubriques_pub || []).map(String));
+	if (!pub.size) return;
+	for (const o of [...select.options]) {
+		if (!pub.has(o.value)) continue;
+		if (!A.article.admin && !o.selected) o.remove();
+		else o.textContent = `${o.textContent.replace(/\s+$/, '')} · publicité`;
+	}
+	[...select.options].filter((o) => pub.has(o.value)).forEach((o) => select.append(o));
+	const marquer = () => select.closest('.editer_parent')?.classList.toggle('rm-rubrique--pub', pub.has(select.value));
+	select.addEventListener('change', () => {
+		marquer();
+		if (pub.has(select.value)) toast('Rubrique de publicité : cet article n’apparaîtra ni à l’accueil, ni dans les rubriques, ni dans la recherche ou Google.', [], 7000);
+	});
+	requestAnimationFrame(marquer);
+}
+
 /* ------------------------------------------------------------------ */
 /* 3. Barre flottante, commandes « / », bouton « + »                  */
 /* ------------------------------------------------------------------ */
@@ -238,6 +303,7 @@ const COMMANDES = [
 	{ id: 'ol', nom: 'Liste numérotée', aide: 'Commencez une ligne par « 1. »', ico: 'numeros', mots: 'liste numerotee numeros 1 2 3', faire: (c) => c.toggleOrderedList() },
 	{ id: 'q', nom: 'Citation', aide: 'Commencez une ligne par « > »', ico: 'citation', mots: 'citation quote', faire: (c) => c.toggleBlockquote() },
 	{ id: 'img', nom: 'Image ou document', aide: 'Depuis le panneau Médias', ico: 'image', mots: 'image photo document media', faire: null },
+	{ id: 'video', nom: 'Vidéo ou publication', aide: 'YouTube, Facebook, X, Dailymotion…', ico: 'video', mots: 'video youtube facebook dailymotion vimeo tiktok instagram twitter x publication integrer lecteur', faire: null },
 ];
 
 const sansAccent = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -305,7 +371,7 @@ function brancherEditeur(ed) {
 	function placerBulle(forcer) {
 		const { state, view } = ed;
 		const sel = state.selection;
-		const media = sel.node && sel.node.type.name === 'spipMedia';
+		const media = sel.node && ['spipMedia', 'spipEmbed'].includes(sel.node.type.name);
 		if (!forcer && (sel.empty || media || (!view.hasFocus() && !bulle.contains(document.activeElement)))) {
 			if (!bulle.contains(document.activeElement)) { bulle.classList.remove('is-visible'); fermerLien(); }
 			return;
@@ -379,7 +445,10 @@ function brancherEditeur(ed) {
 		let chaine = ed.chain().focus();
 		if (debutCommande !== null) chaine = chaine.deleteRange({ from: debutCommande, to: fin });
 		if (c.faire) c.faire(chaine).run();
-		else {
+		else if (c.id === 'video') {
+			chaine.run();
+			demanderVideo();
+		} else {
 			chaine.run();
 			panneau(true, 'medias');
 			toast('Cliquez sur une image du panneau Médias pour l’insérer ici, ou glissez-la dans le texte.');
@@ -487,7 +556,7 @@ function memoPanneau() {
 
 function documentsConnus() {
 	const docs = new Map();
-	for (const [id, d] of Object.entries(window.rmDocuments || {})) docs.set(String(id), { id: String(id), titre: d.titre, image: d.image, media: d.media });
+	for (const [id, d] of Object.entries(window.rmDocuments || {})) docs.set(String(id), { id: String(id), titre: d.titre, image: d.image, media: d.media, une: !!d.une });
 	document.querySelectorAll('#documents_joints .item[id^="doc"]').forEach((item) => {
 		const id = item.id.slice(3);
 		const img = item.querySelector('.infos img');
@@ -498,6 +567,8 @@ function documentsConnus() {
 			image: prev.image || (img && img.getAttribute('src')) || '',
 			media: item.classList.contains('image') ? 'image' : (prev.media || 'file'),
 			joint: true,
+			// document arrivé pendant la session (Bigup) : image JPG, PNG, GIF ou WebP d'après la case de SPIP
+			une: prev.une ?? /\.(jpe?g|png|gif|webp)\b/i.test(item.querySelector('.fichier')?.textContent || item.querySelector('.titre')?.textContent || ''),
 		});
 	});
 	return docs;
@@ -506,7 +577,9 @@ function documentsConnus() {
 function vueMedias(vue) {
 	const grille = h('div', { class: 'rm-galerie' });
 	const envoi = h('div', { class: 'rm-envoi' });
+	A.une = blocUne();
 	vue.append(
+		A.une.el,
 		h('p', { class: 'rm-vue__intro', text: 'Cliquez sur une image pour l’insérer au curseur, ou glissez-la à sa place dans le texte. Vous pouvez aussi déposer un fichier de l’ordinateur directement dans le texte.' }),
 		envoi,
 		grille);
@@ -567,8 +640,92 @@ function carteDocument(d, dansTexte) {
 		dansTexte ? h('span', { class: 'rm-carte__badge', text: 'Dans le texte' }) : null),
 	h('div', { class: 'rm-carte__align', role: 'group', 'aria-label': 'Insérer avec un alignement' },
 		...[['left', 'Gauche'], ['center', 'Centre'], ['right', 'Droite']].map(([a, n]) =>
-			h('button', { type: 'button', text: n, onclick: () => inserer(a) }))));
+			h('button', { type: 'button', text: n, onclick: () => inserer(a) }))),
+	d.une && A.article.action_une
+		? h('button', { type: 'button', class: 'rm-carte__une', title: 'Utiliser cette image comme image de une (accueil, rubriques, partages)',
+			onclick: () => A.une.definir(d.id) }, icone('etoile', 14), h('span', { text: 'Image de une' }))
+		: null);
 	return carte;
+}
+
+/**
+ * Image de une (logo de l'article) : aperçu recadré comme sur le site (16:9), crédit photo, légende, retrait.
+ * Enregistré tout de suite (action redaction_moderne_une), sans attendre « Enregistrer ».
+ */
+function blocUne() {
+	const art = A.article;
+	const el = h('section', { class: 'rm-une', 'aria-labelledby': 'rm-une-titre' });
+	const appel = (donnees) => fetch(art.action_une, {
+		method: 'POST', credentials: 'same-origin', body: new URLSearchParams(donnees),
+		headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
+	}).then((r) => r.json().catch(() => ({})).then((j) => { if (!r.ok || !j.ok) throw new Error(j.erreur || String(r.status)); return j; }));
+
+	const appliquer = (j) => {
+		['logo', 'logo_credits', 'logo_descriptif', 'logo_largeur', 'logo_hauteur'].forEach((k) => { art[k] = j[k]; });
+		dessiner();
+		A.apercuFait = false;
+		planifier();
+	};
+	const echec = (e) => toast(e.message === 'interdit' ? 'Vous n’avez pas le droit de changer l’image de une.' : 'Échec : rechargez la page et réessayez.', [], 6000);
+
+	function definir(id) {
+		el.classList.add('is-occupe');
+		appel({ op: 'definir', id_document: id })
+			.then((j) => { appliquer(j); toast('Image de une enregistrée'); el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); })
+			.catch(echec)
+			.finally(() => el.classList.remove('is-occupe'));
+	}
+
+	function dessiner() {
+		const titre = h('h3', { id: 'rm-une-titre', class: 'rm-vue__titre', text: 'Image de une' });
+		if (!art.id) {
+			el.replaceChildren(titre, h('p', { class: 'rm-vide', text: 'Enregistrez l’article une première fois, puis choisissez son image de une parmi ses images.' }));
+			return;
+		}
+		if (!art.logo) {
+			el.replaceChildren(titre, h('div', { class: 'rm-une__vide' },
+				h('strong', { text: 'Pas encore d’image de une.' }),
+				h('span', { text: art.action_une
+					? 'Elle illustre l’article à l’accueil, dans les rubriques et quand il est partagé. Ajoutez une image ci-dessous, puis cliquez sur « Image de une » sous sa vignette. Idéal : photo en largeur, au moins 1200 px.'
+					: 'Elle illustre l’article à l’accueil, dans les rubriques et quand il est partagé. Demandez à un administrateur de la choisir.' })));
+			return;
+		}
+		const l = art.logo_largeur || 0;
+		const hh = art.logo_hauteur || 0;
+		const alertes = [];
+		if (l && l < 800) alertes.push(`Image petite (${l} px de large) : elle sera floue en grand. Visez 1200 px.`);
+		if (l && hh && hh > l) alertes.push('Photo en hauteur : le site la recadre en 16:9, le haut et le bas seront coupés.');
+		const peut = !!art.action_une;
+		const credit = h('input', { type: 'text', class: 'rm-une__champ', value: art.logo_credits || '', placeholder: 'Ex. : Ousmane Traoré / Notre Nation', maxlength: '255', 'aria-label': 'Crédit photo', disabled: peut ? null : true });
+		const legende = h('input', { type: 'text', class: 'rm-une__champ', value: art.logo_descriptif || '', placeholder: 'Ce que montre la photo, où et quand', maxlength: '500', 'aria-label': 'Légende', disabled: peut ? null : true });
+		const etat = h('span', { class: 'rm-une__etat', role: 'status', 'aria-live': 'polite' });
+		let minuterie;
+		const sauver = () => {
+			clearTimeout(minuterie);
+			if (credit.value.trim() === (art.logo_credits || '') && legende.value.trim() === (art.logo_descriptif || '')) return;
+			etat.textContent = 'Enregistrement…';
+			appel({ op: 'infos', credits: credit.value, descriptif: legende.value })
+				.then((j) => { art.logo_credits = j.logo_credits; art.logo_descriptif = j.logo_descriptif; etat.textContent = 'Enregistré'; setTimeout(() => { etat.textContent = ''; }, 1800); })
+				.catch((e) => { etat.textContent = ''; echec(e); });
+		};
+		[credit, legende].forEach((c) => {
+			c.addEventListener('input', () => { clearTimeout(minuterie); minuterie = setTimeout(sauver, 900); });
+			c.addEventListener('blur', sauver);
+			c.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sauver(); } });
+		});
+		el.replaceChildren(titre,
+			h('figure', { class: 'rm-une__image' }, h('img', { src: art.logo, alt: '' }),
+				h('figcaption', { text: 'Recadrage du site : 16:9' })),
+			...alertes.map((a) => h('p', { class: 'rm-une__alerte', text: a })),
+			h('label', { class: 'rm-une__label' }, h('span', { text: 'Crédit photo' }), credit),
+			h('label', { class: 'rm-une__label' }, h('span', { text: 'Légende' }), legende),
+			h('div', { class: 'rm-une__pied' }, etat,
+				peut ? h('button', { type: 'button', class: 'rm-une__retirer', onclick: () => {
+					toast('Retirer l’image de une ?', [['Retirer', () => appel({ op: 'retirer' }).then((j) => { appliquer(j); toast('Image de une retirée'); }).catch(echec)], ['Annuler', () => {}]], 0);
+				} }, 'Retirer') : null));
+	}
+	dessiner();
+	return { el, definir, dessiner };
 }
 
 /* --- Classement --- */
@@ -576,7 +733,8 @@ function carteDocument(d, dansTexte) {
 function vueClassement(vue) {
 	const mots = document.querySelector('.rm-mots');
 	if (mots) {
-		vue.append(h('p', { class: 'rm-vue__intro', text: 'Chaque clic est enregistré tout de suite, sans attendre « Enregistrer ».' }), mots);
+		A.hashtags = h('section', { class: 'rm-hashtags', hidden: true, 'aria-labelledby': 'rm-hashtags-titre' });
+		vue.append(h('p', { class: 'rm-vue__intro', text: 'Chaque clic est enregistré tout de suite, sans attendre « Enregistrer ».' }), A.hashtags, mots);
 		const compter = () => {
 			const n = mots.querySelectorAll('.rm-mot.is-active').length;
 			const p = A.panneau.querySelector('#rm-onglet-classement .rm-onglet__pastille');
@@ -589,7 +747,84 @@ function vueClassement(vue) {
 		// la touche Entrée dans le filtre ne doit pas envoyer le formulaire de l'article
 		mots.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('.rm-filtre')) e.preventDefault(); });
 	} else {
-		vue.append(h('p', { class: 'rm-vide', text: 'Enregistrez l’article une première fois : vous pourrez ensuite le classer (sous-thème, lieux, dossier, mise à la une).' }));
+		vue.append(h('p', { class: 'rm-vide', text: 'Enregistrez l’article une première fois : vous pourrez ensuite le classer (sous-thème, dossier, mise à la une). Les #hashtags du texte vous seront alors proposés comme mots-clés.' }));
+	}
+}
+
+/* --- Hashtags → mots-clés --- */
+
+/** Forme de comparaison : sans accents, sans espaces ni ponctuation (« Danbé Bulon » = « #DanbeBulon »). */
+const formeMot = (s) => sansAccent(String(s)).replace(/[^a-z0-9]/g, '');
+
+/** Hashtags du titre, du chapô et du texte : #Bamako, #FICCBA2026… (au moins une lettre ; pas les entités &#123;). */
+function hashtagsDuTexte() {
+	const brut = [champ('titre')?.value, champ('chapo')?.value, texteBrut()].join('\n');
+	const vus = new Map();
+	for (const m of brut.matchAll(/(^|[^\p{L}\p{N}&#/_])#([\p{L}\p{N}_][\p{L}\p{N}_-]{1,48})/gu)) {
+		const tag = m[2].replace(/[-_]+$/, '');
+		if (!/\p{L}/u.test(tag)) continue;
+		const cle = formeMot(tag);
+		if (cle.length > 1 && !vus.has(cle)) vus.set(cle, tag);
+	}
+	return vus;
+}
+
+/** Boutons de mots-clés de l'article, par forme de comparaison. */
+function indexMots() {
+	const index = new Map();
+	document.querySelectorAll('.rm-mots .rm-mot').forEach((b) => {
+		const cle = formeMot(b.textContent);
+		if (cle && !index.has(cle)) index.set(cle, b);
+	});
+	return index;
+}
+
+const nomGroupe = (b) => b.closest('.rm-groupe')?.querySelector('.rm-groupe__titre')?.childNodes[0]?.textContent.trim() || '';
+
+function majHashtags() {
+	const zone = A.hashtags;
+	if (!zone) return;
+	const tags = hashtagsDuTexte();
+	if (!tags.size) { zone.hidden = true; A.tagsConnus = new Set(); return; }
+	const index = indexMots();
+	const aLier = [];
+	const puces = [];
+	for (const [cle, tag] of tags) {
+		const b = index.get(cle);
+		if (!b) {
+			puces.push(h('span', { class: 'rm-tag rm-tag--inconnu', title: 'Aucun mot-clé ne porte ce nom. Un administrateur peut le créer (Mots-clés, ou « Gestion avancée »).' },
+				h('span', { class: 'rm-tag__diese', text: '#' }), tag));
+			continue;
+		}
+		const lie = b.getAttribute('aria-pressed') === 'true';
+		const nom = b.textContent.trim();
+		if (!lie) aLier.push(b);
+		puces.push(h('button', { type: 'button', class: `rm-tag${lie ? ' is-lie' : ''}`, 'aria-pressed': String(lie),
+			title: lie ? `Mot-clé « ${nom} » (${nomGroupe(b)}) lié à l’article. Cliquer pour le retirer.` : `Lier le mot-clé « ${nom} » (${nomGroupe(b)})`,
+			onclick: () => { b.click(); setTimeout(majHashtags, 400); } },
+		h('span', { class: 'rm-tag__diese', text: '#' }), tag,
+		h('span', { class: 'rm-tag__mot', text: lie ? `✓ ${nom}` : `→ ${nom}` })));
+	}
+	zone.hidden = false;
+	zone.replaceChildren(
+		h('div', { class: 'rm-hashtags__tete' },
+			h('h3', { id: 'rm-hashtags-titre', class: 'rm-vue__titre' }, icone('diese', 13), h('span', { text: 'Hashtags du texte' })),
+			aLier.length > 1 ? h('button', { type: 'button', class: 'rm-hashtags__tout', text: `Tout lier (${aLier.length})`,
+				onclick: () => { aLier.forEach((b, i) => setTimeout(() => b.click(), i * 250)); setTimeout(majHashtags, aLier.length * 250 + 500); } }) : null),
+		h('div', { class: 'rm-hashtags__liste' }, ...puces),
+		h('p', { class: 'rm-hashtags__note', text: 'Un hashtag qui porte le nom d’un mot-clé est proposé ici ; le texte n’est pas modifié.' }));
+
+	// nouveau hashtag tapé qui correspond à un mot-clé : proposition immédiate
+	const avant = A.tagsConnus;
+	A.tagsConnus = new Set(tags.keys());
+	if (!avant) return; // premier passage (ouverture de la page) : pas d'alerte
+	for (const b of aLier) {
+		const cle = formeMot(b.textContent);
+		if (avant.has(cle) || (A.tagsProposes ||= new Set()).has(cle)) continue;
+		A.tagsProposes.add(cle);
+		toast(`#${tags.get(cle)} correspond au mot-clé « ${b.textContent.trim()} » (${nomGroupe(b)}).`,
+			[['Lier', () => { b.click(); setTimeout(majHashtags, 400); }], ['Ignorer', () => {}]], 7000);
+		break;
 	}
 }
 
@@ -634,7 +869,7 @@ function majControle(st) {
 		mots: st.mots,
 		minutes: st.minutes,
 		intertitres: st.intertitres,
-	}, [['Mots', st.mots], ['Lecture', `${st.minutes} min`], ['Signes', st.signes.toLocaleString('fr-FR')], ['Paragraphes', st.paragraphes], ['Intertitres', st.intertitres], ['Images', st.images]]);
+	}, [['Mots', st.mots], ['Lecture', `${st.minutes} min`], ['Signes', st.signes.toLocaleString('fr-FR')], ['Paragraphes', st.paragraphes], ['Intertitres', st.intertitres], ['Médias', st.images]]);
 	const p = A.panneau.querySelector('#rm-onglet-controle .rm-onglet__pastille');
 	p.hidden = !aRevoir;
 	p.textContent = aRevoir;
@@ -652,6 +887,7 @@ function planifier() {
 		A.barre.compteur.textContent = `${st.mots.toLocaleString('fr-FR')} mot${st.mots > 1 ? 's' : ''} · ${st.minutes} min`;
 		if (A.onglet === 'apercu' || !A.apercuFait) { majApercu(st); A.apercuFait = true; }
 		majControle(st);
+		majHashtags();
 		majEtat();
 	}, 120);
 }
@@ -713,6 +949,39 @@ function envoyer() {
 	setTimeout(() => { A.envoi = false; A.barre.enregistrer.classList.remove('is-envoi'); majEtat(); }, 8000);
 }
 
+/** Fenêtre « Vidéo ou publication » : on colle l'adresse, la vidéo est insérée au curseur. */
+function demanderVideo() {
+	let d = document.querySelector('.rm-video');
+	if (!d) {
+		const champUrl = h('input', { type: 'url', class: 'rm-video__url', placeholder: 'https://www.youtube.com/watch?v=…', 'aria-label': 'Adresse de la vidéo ou de la publication', autocomplete: 'off' });
+		const erreur = h('p', { class: 'rm-video__erreur', role: 'alert' });
+		const valider = (e) => {
+			e.preventDefault();
+			if (!window.rmRedaction?.adresseEmbed(champUrl.value)) {
+				erreur.textContent = 'Adresse non reconnue. Collez le lien d’une vidéo YouTube, Dailymotion, Vimeo, Facebook ou TikTok, ou d’une publication X, Instagram ou Facebook.';
+				return;
+			}
+			d.close();
+			window.rmRedaction.insererEmbed(champUrl.value);
+			toast('Vidéo ajoutée : sur le site, elle se lancera au clic.');
+		};
+		d = h('dialog', { class: 'rm-aide rm-video', 'aria-labelledby': 'rm-video-titre' },
+			h('form', { method: 'dialog', onsubmit: valider },
+				h('div', { class: 'rm-aide__tete' }, h('h2', { id: 'rm-video-titre', text: 'Vidéo ou publication' }),
+					h('button', { type: 'button', class: 'rm-icone', 'aria-label': 'Fermer', onclick: () => d.close() }, icone('fermer', 18))),
+				h('p', { class: 'rm-video__aide', text: 'Copiez l’adresse depuis le bouton « Partager » de YouTube, Facebook, X… et collez-la ici. Vous pouvez aussi la coller directement sur une ligne vide du texte.' }),
+				champUrl, erreur,
+				h('div', { class: 'rm-video__pied' }, h('button', { type: 'submit', class: 'rm-enregistrer', text: 'Insérer' }))));
+		d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+		d.addEventListener('close', () => A.ed?.commands.focus());
+		document.body.append(d);
+	}
+	d.querySelector('.rm-video__url').value = '';
+	d.querySelector('.rm-video__erreur').textContent = '';
+	d.showModal();
+	d.querySelector('.rm-video__url').focus();
+}
+
 function concentration(forcer) {
 	A.focusMode = typeof forcer === 'boolean' ? forcer : !A.focusMode;
 	document.body.classList.toggle('rm-concentration', A.focusMode);
@@ -721,7 +990,8 @@ function concentration(forcer) {
 
 function aide() {
 	const lignes = [
-		[`${MOD}S`, 'Enregistrer'], ['/', 'Insérer un intertitre, une liste, une citation, une image'],
+		[`${MOD}S`, 'Enregistrer'], ['/', 'Insérer un intertitre, une liste, une citation, une image, une vidéo'],
+		['Coller un lien YouTube', 'Sur une ligne vide : la vidéo est intégrée'], ['#mot', 'Hashtag : proposé comme mot-clé dans Classement'],
 		[`${MOD}B`, 'Gras'], [`${MOD}I`, 'Italique'], [`${MOD}K`, 'Lien sur la sélection'],
 		[`${MOD}⌥2`, 'Intertitre'], [`${MOD}⌥3`, 'Sous-intertitre'], ['- espace', 'Liste à puces'], ['1. espace', 'Liste numérotée'], ['> espace', 'Citation'],
 		['Maj+Entrée', 'Saut de ligne'], [`${MOD}Z`, 'Annuler'], [`${MOD}.`, 'Mode concentration'], ['Échap', 'Fermer un menu, quitter la concentration'],
