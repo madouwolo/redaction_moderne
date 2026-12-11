@@ -1,6 +1,6 @@
-# Rédaction moderne (plugin SPIP 4.4)
+# Rédaction moderne (plugin SPIP 4.2 à 4.4)
 
-Plugin maison léger pour l'espace privé de Notre Nation. Il ne touche ni au site public, ni au format des textes en base.
+Plugin léger pour l'espace privé de SPIP, écrit pour la rédaction du journal Notre Nation et réutilisable sur tout site SPIP (voir « Adapter à votre site »). Il ne touche ni au site public, ni au format des textes en base.
 
 | Fonction | Où | Comment |
 |---|---|---|
@@ -144,9 +144,9 @@ Une image collée dans l'éditeur n'est pas gardée. Une image glissée depuis l
 ## Mots-clés en boutons
 
 - Un groupe apparaît s'il est lié aux articles et ouvert au statut de l'auteur. Les restrictions par rubrique du plugin Motus sont respectées.
-- Les groupes listés dans `_RM_GROUPES_MASQUES` sont exclus. En local, `define('_RM_GROUPES_MASQUES', '1,5,6');` dans `config/mes_options.php` masque le groupe technique « menunav » et les groupes « Type de contenu » et « Lieux », sans effet sur le site avant la v2.
+- Les groupes listés dans `_RM_GROUPES_MASQUES` sont exclus. Exemple : `define('_RM_GROUPES_MASQUES', '1,5,6');` dans `config/mes_options.php` (chez Notre Nation : le groupe technique « menunav » et deux groupes réservés à une version future du thème).
 - Un groupe « un seul mot » se comporte comme un choix exclusif : poser un mot retire l'autre, côté serveur aussi.
-- Un groupe de plus de 24 mots (Sous-thèmes : 103 mots) ne montre que ses mots posés, plus un champ de recherche insensible aux accents.
+- Un groupe de plus de 24 mots ne montre que ses mots posés, plus un champ de recherche insensible aux accents.
 - **Sécurité** : chaque bouton porte une URL signée pour l'auteur connecté (`#URL_ACTION_AUTEUR`, contrôlée par `securiser_action`). L'action n'accepte que du POST et vérifie les mêmes droits que le formulaire natif : modifier l'article, `associermots`, `modifierliens` sur le mot. Une requête sans jeton valide est refusée (403).
 - Le formulaire natif reste dans la page, replié : le lien « Gestion avancée » l'affiche, pour créer un mot par exemple. Il est rechargé s'il y a eu des clics entre-temps.
 
@@ -155,17 +155,30 @@ Une image collée dans l'éditeur n'est pas gardée. Une image glissée depuis l
 1. Copier `plugins/redaction_moderne/` sur le site (le dossier `build/` est facultatif).
 2. Activer le plugin : Configuration → Gestion des plugins.
 3. Facultatif : définir `_RM_GROUPES_MASQUES` et `_RM_RUBRIQUES_PUB` (ids des secteurs de publicité, ex. `'11,17'`) dans `config/mes_options.php`.
-3 bis. Installer et activer le plugin **oEmbed** (3.5.1, plugins.spip.net) pour que les vidéos soient intégrées sur le site.
-4. Champs du formulaire article, réglés dans Configuration → Contenu du site → Articles. En local le 5 décembre 2026 : chapô activé ; PS, lien hypertexte et descriptif désactivés (le thème n'utilise pas le descriptif des articles) ; surtitre et sous-titre l'étaient déjà. SPIP continue d'afficher un champ désactivé qui contient déjà du texte : rien n'est perdu.
-5. Vider le cache.
+4. Recommandé : installer et activer le plugin **oEmbed** (3.5 ou plus, plugins.spip.net) pour que les vidéos soient intégrées sur le site.
+5. Champs du formulaire article, réglés dans Configuration → Contenu du site → Articles. Réglage conseillé : chapô, surtitre et sous-titre activés ; PS, lien hypertexte et descriptif désactivés si le thème ne les affiche pas. SPIP continue d'afficher un champ désactivé qui contient déjà du texte : rien n'est perdu.
+6. Vider le cache.
+
+## Adapter à votre site
+
+| Quoi | Comment |
+|---|---|
+| Nom et domaine affichés (barre latérale, en-têtes, aperçus Google et partage) | repris de *Configuration › Identité du site* (`nom_site`, `adresse_site`) |
+| Couleur de la marque | créer `squelettes/css/rm_marque.css` : il est chargé après `css/coquille.css` ; y redéfinir les variables `--spip-color-theme--*` avec **le même sélecteur** que le début de `css/coquille.css` (SPIP les redéclare sur `body.spip-theme-colors`) et `--at-vert` de `css/jetons.css` |
+| Groupes de mots-clés non proposés en boutons | `define('_RM_GROUPES_MASQUES', '1,5');` dans `config/mes_options.php` |
+| Rubriques de publicité cachées aux rédacteurs | `define('_RM_RUBRIQUES_PUB', '11,17');` (ids des secteurs) |
+| Vitesse de lecture pour l'estimation du temps de lecture | `define('NN_MOTS_MINUTE', 230);` (230 mots/minute par défaut) |
+| Préférence clair/sombre partagée avec le site public | clé `nn-theme` du `localStorage` (valeurs `clair` / `sombre`) |
 
 ## Reconstruire `js/vendor/tiptap.js`
 
-Versions figées : TipTap 2.27.3, esbuild 0.25.12. La recette est dans `build/` (`package.json`, `package-lock.json`, `entree.js`) ; sa copie de travail est `~/notrenation-docker/outils/tiptap-build/`.
+Versions figées : TipTap 2.27.3, esbuild 0.25.12. La recette est dans `build/` (`package.json`, `package-lock.json`, `entree.js`) ; le bundle est écrit dans `js/vendor/tiptap.js`.
 
 ```bash
-cd ~/notrenation-docker/outils/tiptap-build && npm ci --ignore-scripts && npm run build
+cd build && npm ci --ignore-scripts && npm run build
 ```
+
+`build/node_modules/` n'est pas versionné.
 
 Le bundle fait 318 Ko, 101 Ko compressé. Il n'est chargé que sur la page d'édition.
 
@@ -177,3 +190,7 @@ Licences : TipTap, ProseMirror et linkifyjs sont sous licence MIT.
 - **Pas de retrait de champs par expression régulière** dans `editer_contenu_objet` : c'est la configuration native de SPIP qui masque les champs.
 - **Pas de téléversement maison** : un fichier déposé dans le texte passe par Bigup, avec ses contrôles (taille, type, droits).
 - **Pas d'enregistrement automatique en base** : la copie automatique reste dans le navigateur. Enregistrer un article publié le modifie en ligne ; c'est donc une décision de la rédaction, pas un effet de bord.
+
+## Licence
+
+GNU GPL v3 (voir `LICENSE`). Polices Literata et Bricolage Grotesque : SIL Open Font License (`fonts/OFL-*.txt`). TipTap, ProseMirror et linkifyjs : MIT.

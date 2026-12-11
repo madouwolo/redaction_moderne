@@ -65,7 +65,7 @@ function lireMenus() {
 		creer,
 		nouvelArticle: lien('a.bando2_article_creer')?.href || '?exec=article_edit&new=oui',
 		site: lien('a.voir')?.href || lien('a.deroulant__lien[href^="http"]')?.href || '/',
-		nomSite: texte(lien('a.deroulant__lien')) || 'Notre Nation',
+		nomSite: texte(lien('a.deroulant__lien')) || ((window.rmSite && window.rmSite.nom) || location.hostname),
 		forum: lien('a.bando2_forum_interne_suivi'),
 		moi: moi ? { nom: texte(moi), href: moi.href } : null,
 		preferences: lien('a.bando2_configurer_preferences'),
@@ -114,7 +114,7 @@ function barreLaterale(m) {
 
 	const nav = h('aside', { class: 'rm-nav', 'aria-label': 'Menu principal' },
 		h('div', { class: 'rm-nav__tete' },
-			h('a', { class: 'rm-nav__marque', href: '?exec=accueil', title: 'Accueil' }, h('span', {}, 'Notre Nation', h('small', { text: 'Rédaction' }))),
+			h('a', { class: 'rm-nav__marque', href: '?exec=accueil', title: 'Accueil' }, h('span', {}, m.nomSite, h('small', { text: 'Rédaction' }))),
 			h('button', { type: 'button', class: 'rm-icone rm-nav__plier', title: 'Replier ou déplier le menu', 'aria-label': 'Replier ou déplier le menu', onclick: () => plier() }, icone('plier', 18))),
 		h('div', { class: 'rm-nav__actions' },
 			h('button', { type: 'button', class: 'rm-nav__chercher', title: `Rechercher, aller à… (${MOD}K)`, onclick: () => palette(m) },
@@ -127,7 +127,7 @@ function barreLaterale(m) {
 	// petit écran : barre du haut avec bouton de menu
 	const mobile = h('div', { class: 'rm-nav__mobile' },
 		h('button', { type: 'button', class: 'rm-icone', 'aria-label': 'Menu', onclick: () => document.body.classList.toggle('rm-nav-ouverte') }, icone('menu', 20)),
-		h('span', { text: 'Notre Nation' }));
+		h('span', { text: m.nomSite }));
 	document.body.prepend(mobile);
 	document.addEventListener('click', (e) => {
 		if (document.body.classList.contains('rm-nav-ouverte') && !nav.contains(e.target) && !mobile.contains(e.target)) document.body.classList.remove('rm-nav-ouverte');

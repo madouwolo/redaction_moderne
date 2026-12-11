@@ -45,6 +45,15 @@ function redaction_moderne_header_prive($flux) {
 	$flux .= "\n<script type='importmap'>" . json_encode(['imports' => [url_absolue($commun) => url_absolue(timestamp($commun))]], $json) . '</script>';
 	$flux .= redaction_moderne_css('css/jetons.css');
 	$flux .= redaction_moderne_css('css/coquille.css');
+	// couleurs de la marque propres au site : squelettes/css/rm_marque.css s'il existe (voir README)
+	if (find_in_path('css/rm_marque.css')) {
+		$flux .= redaction_moderne_css('css/rm_marque.css');
+	}
+	// nom et domaine du site, pour les en-têtes et les aperçus (Google, partage)
+	$flux .= "\n<script>window.rmSite = " . json_encode([
+		'nom' => textebrut($GLOBALS['meta']['nom_site'] ?? ''),
+		'domaine' => parse_url($GLOBALS['meta']['adresse_site'] ?? '', PHP_URL_HOST) ?: '',
+	], $json) . ';</script>';
 	$flux .= "\n<script src='" . attribut_html(timestamp(find_in_path('js/mots_rapides.js'))) . "' defer></script>";
 
 	if ($page === 'article_edit' || ($page === 'article' && $id_article > 0)) {

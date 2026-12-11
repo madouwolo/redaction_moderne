@@ -163,23 +163,23 @@ export function blocApercu(article = {}) {
 				q.cdesc = h('div', { class: 'rm-carte-site__desc' }))),
 		h('h3', { class: 'rm-vue__titre', text: 'Dans Google' }),
 		h('div', { class: 'rm-google' },
-			h('div', { class: 'rm-google__site' }, h('span', { class: 'rm-google__favicon', text: 'N' }),
-				h('span', {}, h('strong', { text: article.site || 'Notre Nation' }), q.url = h('span', { class: 'rm-google__url' }))),
+			h('div', { class: 'rm-google__site' }, h('span', { class: 'rm-google__favicon', text: (article.site || ((window.rmSite && window.rmSite.nom) || location.hostname)).charAt(0).toUpperCase() }),
+				h('span', {}, h('strong', { text: article.site || ((window.rmSite && window.rmSite.nom) || location.hostname) }), q.url = h('span', { class: 'rm-google__url' }))),
 			q.titre = h('div', { class: 'rm-google__titre' }),
 			q.desc = h('div', { class: 'rm-google__desc' })),
 		h('h3', { class: 'rm-vue__titre', text: 'Partagé sur WhatsApp ou Facebook' }),
 		h('div', { class: 'rm-partage' },
 			q.image = h('div', { class: 'rm-partage__image' }),
 			h('div', { class: 'rm-partage__texte' },
-				h('div', { class: 'rm-partage__domaine', text: article.domaine || 'notrenation.com' }),
+				h('div', { class: 'rm-partage__domaine', text: article.domaine || ((window.rmSite && window.rmSite.domaine) || location.hostname) }),
 				q.ptitre = h('div', { class: 'rm-partage__titre' }),
 				q.pdesc = h('div', { class: 'rm-partage__desc' }))),
 		h('p', { class: 'rm-vue__note', text: 'Aperçus calculés comme le site : surtitre « Surtitre : titre », chapô (ou premier paragraphe en gras), image de une recadrée en 16:9.' }));
 	function maj({ titre, desc, rubrique, image }) {
 		titre = (titre || '').trim() || 'Titre de l’article';
 		desc = (desc || '').replace(/\s+/g, ' ').trim() || 'Le chapô ou le premier paragraphe apparaîtra ici.';
-		q.url.textContent = `${article.domaine || 'notrenation.com'} › ${rubrique || 'article'}`;
-		q.titre.textContent = couper(`${titre} – Notre Nation`, 62);
+		q.url.textContent = `${article.domaine || ((window.rmSite && window.rmSite.domaine) || location.hostname)} › ${rubrique || 'article'}`;
+		q.titre.textContent = couper(`${titre} – ${article.site || ((window.rmSite && window.rmSite.nom) || location.hostname)}`, 62);
 		q.desc.textContent = couper(desc, 158);
 		q.ptitre.textContent = couper(titre, 90);
 		const [sur, court] = decoupeTitre(titre);

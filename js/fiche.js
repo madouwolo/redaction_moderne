@@ -81,7 +81,7 @@ function barre(titre) {
 			h('a', { class: 'rm-retour', href: rub ? rub.url : '?exec=articles', title: rub ? `Articles de la rubrique ${rub.titre}` : 'Tous les articles' },
 				icone('retour', 18), h('span', { text: rub ? rub.titre : 'Articles' })),
 			h('span', { class: 'rm-sep', 'aria-hidden': 'true' }),
-			h('span', { class: 'rm-marque', text: 'Notre Nation' }),
+			h('span', { class: 'rm-marque', text: art.site || ((window.rmSite && window.rmSite.nom) || location.hostname) }),
 			h('span', { class: `rm-statut rm-statut--${art.statut || 'prepa'}`, text: art.statut_libelle || '' }),
 			h('span', { class: 'rm-numero', text: `N° ${art.id}` }),
 			h('span', { class: 'rm-barre-haut__titre', text: titre, 'aria-hidden': 'true' })),

@@ -3,7 +3,7 @@
   "private": true,
   "description": "Construit www/plugins/redaction_moderne/js/vendor/tiptap.js (TipTap 2, sans CDN)",
   "scripts": {
-    "build": "esbuild entree.js --bundle --format=esm --minify --target=es2019 --legal-comments=eof --outfile=../../www/plugins/redaction_moderne/js/vendor/tiptap.js"
+    "build": "esbuild entree.js --bundle --format=esm --minify --target=es2019 --legal-comments=eof --outfile=../js/vendor/tiptap.js"
   },
   "dependencies": {
     "@tiptap/core": "2.27.3",

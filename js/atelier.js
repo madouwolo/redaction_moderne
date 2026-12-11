@@ -129,7 +129,7 @@ function barre() {
 		h('div', { class: 'rm-barre-haut__gauche' },
 			h('a', { class: 'rm-retour', href: art.fiche || '?exec=articles', title: 'Revenir à la fiche de l’article' }, icone('retour', 18), h('span', { text: art.id ? 'Fiche' : 'Articles' })),
 			h('span', { class: 'rm-sep', 'aria-hidden': 'true' }),
-			h('span', { class: 'rm-marque', text: 'Notre Nation' }),
+			h('span', { class: 'rm-marque', text: art.site || ((window.rmSite && window.rmSite.nom) || location.hostname) }),
 			statut,
 			etat),
 		h('div', { class: 'rm-barre-haut__droite' },
@@ -697,7 +697,7 @@ function blocUne() {
 		if (l && l < 800) alertes.push(`Image petite (${l} px de large) : elle sera floue en grand. Visez 1200 px.`);
 		if (l && hh && hh > l) alertes.push('Photo en hauteur : le site la recadre en 16:9, le haut et le bas seront coupés.');
 		const peut = !!art.action_une;
-		const credit = h('input', { type: 'text', class: 'rm-une__champ', value: art.logo_credits || '', placeholder: 'Ex. : Ousmane Traoré / Notre Nation', maxlength: '255', 'aria-label': 'Crédit photo', disabled: peut ? null : true });
+		const credit = h('input', { type: 'text', class: 'rm-une__champ', value: art.logo_credits || '', placeholder: 'Ex. : Prénom Nom / Nom du journal', maxlength: '255', 'aria-label': 'Crédit photo', disabled: peut ? null : true });
 		const legende = h('input', { type: 'text', class: 'rm-une__champ', value: art.logo_descriptif || '', placeholder: 'Ce que montre la photo, où et quand', maxlength: '500', 'aria-label': 'Légende', disabled: peut ? null : true });
 		const etat = h('span', { class: 'rm-une__etat', role: 'status', 'aria-live': 'polite' });
 		let minuterie;

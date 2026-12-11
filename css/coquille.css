@@ -10,7 +10,7 @@
 /* ------------------------------------------------------------------ */
 
 html.rm-coq, html.rm-coq [data-spip-theme-colors], html.rm-coq [class*="spip-theme-colors"] {
-	/* vert Notre Nation (#0E5A3F ≈ hsl 158 73 % 20 %) */
+	/* couleur de la marque par défaut : vert #0E5A3F (≈ hsl 158 73 % 20 %) ; un site la change dans squelettes/css/rm_marque.css */
 	--spip-color-theme--h: 158;
 	--spip-color-theme--s: 73%;
 	--spip-color-theme--l: 24%;
