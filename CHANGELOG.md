@@ -1,5 +1,9 @@
 # Historique
 
+## 1.1.2 — 2026-12-12
+
+- Rubriques : cartes compactes sur deux colonnes alignées (une seule sur petit écran), icône entière et sur la ligne du titre, flèche de dépliage à droite, bouton « Créer une rubrique » sous la liste.
+
 ## 1.1.1 — 2026-12-11
 
 - Réutilisable hors Notre Nation : le nom et le domaine du site (`nom_site`, `adresse_site`) remplacent « Notre Nation » / notrenation.com dans la barre latérale, les en-têtes de l'atelier et de la fiche, et les aperçus Google et partage (`window.rmSite`).

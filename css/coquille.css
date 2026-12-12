@@ -284,9 +284,25 @@ body.rm-coquille .box.info .numero p, body.rm-coquille #navigation .infos .numer
 body.rm-coquille :is(.editer_logo .logo_upload, .editer_logo, .bigup-btn) { background-color: var(--at-surface-2) !important; color: var(--at-encre); }
 body.rm-coquille .editer_logo .logo_upload { border: 1.5px dashed var(--at-filet) !important; border-radius: 12px; }
 body.rm-coquille .bigup-btn { border: 1px solid var(--at-filet); border-radius: 999px; }
-body.rm-coquille #contenu .gauche:has(> .box.sous-rub) { float: none; width: auto; margin: 0 0 12px; }
-body.rm-coquille .box.sous-rub > .box__header { border: 0; padding-bottom: 14px; }
-body.rm-coquille .box.sous-rub > .box__header .titrem { font-size: 15px; }
+/* Rubriques : cartes compactes sur deux colonnes ; une seule s'il n'y a qu'une rubrique ou sur petit écran */
+body.rm-coquille #contenu .gauche:has(> .box.sous-rub):has(+ .droite:empty) { float: none; width: auto; }
+@media (max-width: 760px) {
+	body.rm-coquille #contenu :is(.gauche, .droite):has(> .box.sous-rub) { float: none; width: auto; }
+}
+body.rm-coquille .box.sous-rub { margin: 0 0 10px; border-radius: 12px; }
+body.rm-coquille .box.sous-rub > .box__header { position: relative; border: 0; padding: 0; }
+body.rm-coquille .box.sous-rub > .box__header > .cadre-icone { top: 13px; inset-inline-start: 14px; width: 20px; height: 20px; object-fit: contain; pointer-events: none; }
+body.rm-coquille .box.sous-rub > .box__header .titrem { margin: 0; padding: 0; padding-inline-start: 40px; font-size: 15px; line-height: 1.35; }
+body.rm-coquille .box.sous-rub > .box__header .titrem a.titremlien { padding: 13px 14px 13px 8px; }
+body.rm-coquille .box.sous-rub > .box__header .descriptif { padding: 0 14px 12px 48px; }
+body.rm-coquille .box.sous-rub > .box__body { padding: 0; }
+body.rm-coquille .box.sous-rub > .box__body:not(:has(*)) { display: none; }
+body.rm-coquille .box.sous-rub .liste-items .item a { padding: 9px 14px 9px 48px; }
+/* flèche à droite, pour que tous les titres restent alignés */
+body.rm-coquille .box.sous-rub .titrem .titremancre { order: 3; flex: 0 0 44px; }
+body.rm-coquille .box.sous-rub .titrem .titremancre::after { inset-inline: 0 auto; }
+body.rm-coquille #contenu .gauche:has(> .box.sous-rub) ~ .icone:is(.s24, .s32) { display: flex; width: fit-content; clear: both; margin-top: 10px; }
+body.rm-coquille .formulaire_editer_logo > .titrem > .cadre-icone { display: none; }
 body.rm-coquille .box.sous-rub a { color: var(--at-vert-2); text-decoration: none; }
 body.rm-coquille .box.sous-rub a:hover { text-decoration: underline; }
 
